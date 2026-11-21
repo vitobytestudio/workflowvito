@@ -102,6 +102,9 @@
     "vite-react-template": {
       "package_json_hash": "e89c1d782f64c21236815d3ad7f5cbaa2c3da315"
     },
+    "vito-private-workspace-template": {
+      "package_json_hash": "aa26e488df0dfcee131bcb6572c0700eed2a827b"
+    },
     "voice-agent-template": {
       "package_json_hash": "49cdbd36fa8fd269f88f67b84d0fc7e374a5ff87"
     },
