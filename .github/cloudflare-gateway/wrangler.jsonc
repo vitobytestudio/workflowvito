@@ -1,0 +1,22 @@
+{
+	"name": "gemini-agent-gateway",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-10-08",
+	"observability": {
+		"enabled": true
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["AgentTaskStore"]
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "TASK_STORE",
+				"class_name": "AgentTaskStore"
+			}
+		]
+	}
+}

@@ -1,0 +1,96 @@
+name: Gemini Remote Firefox Login (Human Takeover)
+
+on:
+  repository_dispatch:
+    types: [firefox_login]
+  workflow_dispatch:
+    inputs:
+      timeout_minutes:
+        description: "مدة انتظار تسجيل دخولك بالدقائق قبل الإغلاق التلقائي"
+        required: false
+        default: "12"
+        type: string
+      callback_url:
+        description: "اختياري: رابط بوابة Cloudflare لإرجاع رابط شاشة Firefox مباشرة للواجهة"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  firefox-takeover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Login Script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/agent
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Display, noVNC, Cloudflared & Playwright Firefox
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb fluxbox x11vnc novnc websockify
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /tmp/cloudflared
+          chmod +x /tmp/cloudflared
+          pip install playwright
+          playwright install --with-deps firefox
+
+      - name: Start Remote Firefox & Hand Over Control (تسليم القيادة)
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_PAT || secrets.AGENT_GH_PAT }}
+          LOGIN_TIMEOUT_MINUTES: ${{ github.event.client_payload.timeout_minutes || inputs.timeout_minutes || '12' }}
+          GATEWAY_LOGIN_CALLBACK_URL: ${{ github.event.client_payload.callback_url || inputs.callback_url || '' }}
+        run: |
+          set -e
+          export DISPLAY=:99
+          VNC_PASS=$(openssl rand -hex 6)
+          export VNC_PASSWORD="$VNC_PASS"
+
+          # 1. تشغيل الشاشة الافتراضية ومدير النوافذ
+          Xvfb :99 -screen 0 1280x800x24 -ac +extension GLX +render -noreset >/tmp/xvfb.log 2>&1 &
+          sleep 1
+          fluxbox >/tmp/fluxbox.log 2>&1 &
+
+          # 2. تشغيل خادم VNC بكلمة مرور لمرة واحدة + واجهة الويب noVNC
+          x11vnc -passwd "$VNC_PASS" -display :99 -forever -shared -rfbport 5900 -bg -o /tmp/x11vnc.log
+          websockify --web=/usr/share/novnc/ 6080 localhost:5900 >/tmp/websockify.log 2>&1 &
+
+          # 3. فتح نفق Cloudflare HTTPS مؤقت ومشفّر لبث شاشة Firefox للمستخدم
+          /tmp/cloudflared tunnel --url http://localhost:6080 --no-autoupdate >/tmp/cloudflared.log 2>&1 &
+
+          echo "⏳ جاري إنشاء رابط شاشة Firefox المشفّر عبر Cloudflare..."
+          TUNNEL_URL=""
+          for i in $(seq 1 30); do
+            TUNNEL_URL=$(grep -oE 'https://[-a-zA-Z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n 1 || true)
+            if [ -n "$TUNNEL_URL" ]; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [ -z "$TUNNEL_URL" ]; then
+            echo "❌ تعذر إنشاء نفق Cloudflare المؤقت:"
+            cat /tmp/cloudflared.log
+            exit 1
+          fi
+
+          export TUNNEL_PUBLIC_URL="$TUNNEL_URL"
+
+          # 4. تشغيل Firefox وتسليم القيادة للمستخدم وحفظ الكوكيز تلقائياً فور الدخول
+          python3 .github/agent/firefox_remote_login.py
+
+          # 5. تدمير النفق وإغلاق كل العمليات فوراً بعد الحفظ
+          pkill -f cloudflared || true
+          pkill -f websockify || true
+          pkill -f x11vnc || true
+          pkill -f Xvfb || true
