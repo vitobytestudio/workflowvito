@@ -22,8 +22,13 @@
 | :--- | :--- |
 | **`GH_TOKEN`** | مفتاح GitHub Personal Access Token (صلاحيات `repo` و `workflow` أو Fine-grained مع `Contents`, `Actions`, `Secrets`, `Issues` بصلاحية Read/Write) — يسمح للوكيل بدفع الكود وتجديد كوكيز جيميني تلقائياً ومناداته من منصتك. |
 | **`CF_API_TOKEN`** | مفتاح Cloudflare API Token — يمنح الوكيل القدرة على نشر المشاريع والـ Workers مباشرة عبر `wrangler deploy`. |
-| **`GEMINI_1PSID`** | قيمة الكوكي `__Secure-1PSID` من حسابك المجاني في `gemini.google.com` *(يُنصح بنسخها من نافذة خاصة في متصفح **Firefox** ثم إغلاق النافذة لضمان عدم انتهاء الجلسة)*. |
-| **`GEMINI_1PSIDTS`** | قيمة الكوكي `__Secure-1PSIDTS` من نفس الجلسة في `gemini.google.com` *(وسيبدأ الوكيل بتحديثها وحفظ `GEMINI_COOKIES` تلقائياً بعد ذلك!)*. |
+
+### 🦊 كيف تربط حساب جيميني المجاني تلقائياً (بدون F12 وبدون نسخ كوكيز بيدك!)؟
+وفّرنا لك ميزة **تسليم قيادة متصفح Firefox عن بُعد (`Gemini Remote Firefox Login`)**:
+1. اضغط على زر **"🦊 ربط حساب جيميني عبر Firefox المرئي"** من واجهة بوابة Cloudflare الخاصة بك (أو شغّل Workflow المسمى `Gemini Remote Firefox Login` من تبويب Actions في GitHub).
+2. خلال 30 ثانية سيظهر لك **رابط مشفّر لمرة واحدة** يفتح أمامك شاشة **متصفح Firefox حقيقية** على موقع تسجيل الدخول في Google/Gemini.
+3. **استلم القيادة بنفسك:** اكتب إيميلك وكلمة مرورك وتأكيد الدخول (2FA) بشكل طبيعي تماماً من هاتفك أو متصفحك.
+4. بمجرد فتح صفحة محادثة `gemini.google.com`، سيكتشف السكربت نجاح دخولك **تلقائياً**، ويسحب الكوكيز النظيفة ويُشفّرها داخل `GitHub Secrets` (`GEMINI_COOKIES`، `GEMINI_1PSID`، `GEMINI_1PSIDTS`)، ثم يغلق المتصفح والنفق فوراً بأمان تام!
 
 ---
 

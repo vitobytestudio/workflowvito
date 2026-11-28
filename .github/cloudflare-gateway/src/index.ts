@@ -79,6 +79,18 @@ export class AgentTaskStore extends DurableObject<Env> {
 		);
 		return cursor.toArray().map((r) => JSON.parse(String(r.payload)) as TaskRecord);
 	}
+
+	async setFirefoxLoginState(state: { status: string; firefox_url?: string }): Promise<void> {
+		await this.ctx.storage.put("firefox_login_state", state);
+	}
+
+	async getFirefoxLoginState(): Promise<{ status: string; firefox_url?: string }> {
+		return (
+			(await this.ctx.storage.get<{ status: string; firefox_url?: string }>(
+				"firefox_login_state",
+			)) || { status: "idle", firefox_url: "" }
+		);
+	}
 }
 
 const DASHBOARD_HTML = `<!DOCTYPE html>
@@ -117,6 +129,13 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
     <textarea id="prompt" rows="4" placeholder="مثال: أنشئ مجلداً جديداً باسم demo-app وبداخله ملف index.html احترافي ثم ارفع التغييرات للمستودع"></textarea>
 
     <button id="sendBtn" onclick="submitTask()">🚀 إرسال المهمة للوكيل الآن</button>
+    <button id="firefoxBtn" onclick="startFirefoxLogin()" style="background:#f97316; color:#fff; margin-right:10px;">🦊 ربط حساب جيميني عبر Firefox المرئي</button>
+  </div>
+
+  <div class="card" id="firefoxCard" style="display:none; border-color:#f97316;">
+    <strong>🦊 تسليم القيادة لمتصفح Firefox عن بُعد:</strong>
+    <p id="firefoxMsg" style="color:var(--muted); margin:8px 0;">جاري تشغيل Firefox في GitHub Actions وتجهيز شاشة البث المشفرة (حوالي 30-45 ثانية)...</p>
+    <div id="firefoxLinkBox"></div>
   </div>
 
   <div class="card" id="statusCard" style="display:none;">
@@ -175,6 +194,40 @@ const DASHBOARD_HTML = `<!DOCTYPE html>
           document.getElementById('outputBox').textContent = summary;
         }
       }, 4000);
+    }
+
+    async function startFirefoxLogin() {
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const headers = { 'Content-Type': 'application/json' };
+      if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+
+      const btn = document.getElementById('firefoxBtn');
+      btn.disabled = true;
+      document.getElementById('firefoxCard').style.display = 'block';
+      document.getElementById('firefoxMsg').textContent = 'جاري تشغيل متصفح Firefox في السحابة وتجهيز رابط التحكم...';
+      document.getElementById('firefoxLinkBox').innerHTML = '';
+
+      const res = await fetch('/api/firefox-login', { method: 'POST', headers });
+      if (!res.ok) {
+        btn.disabled = false;
+        document.getElementById('firefoxMsg').textContent = 'تعذر بدء جلسة Firefox. تأكد من إعداد GH_TOKEN.';
+        return;
+      }
+
+      const poll = setInterval(async () => {
+        const stRes = await fetch('/api/firefox-login', { headers });
+        const st = await stRes.json();
+        if (st.status === 'waiting_for_user' && st.firefox_url) {
+          document.getElementById('firefoxMsg').textContent = '✅ المتصفح جاهز! اضغط الزر أدناه لتسجيل الدخول في جيميني، وسيُحفظ تلقائياً فور دخولك:';
+          document.getElementById('firefoxLinkBox').innerHTML =
+            '<a href="' + st.firefox_url + '" target="_blank" style="display:inline-block; background:#f97316; color:#fff; padding:10px 18px; border-radius:8px; text-decoration:none; font-weight:700;">🖥️ افتح شاشة Firefox الآن واستلم القيادة ↗</a>';
+        } else if (st.status === 'authenticated') {
+          clearInterval(poll);
+          btn.disabled = false;
+          document.getElementById('firefoxMsg').textContent = '🎉 تم تسجيل الدخول وحفظ الكوكيز تلقائياً في GitHub Secrets وإغلاق المتصفح بأمان!';
+          document.getElementById('firefoxLinkBox').innerHTML = '';
+        }
+      }, 3500);
     }
   </script>
 </body>
@@ -274,11 +327,53 @@ export default {
 			return jsonResponse({ ok: true });
 		}
 
+		// Webhook callback from Remote Firefox Login Action
+		if (request.method === "POST" && url.pathname === "/api/webhook/firefox-login") {
+			const body = (await request.json()) as { status?: string; firefox_url?: string };
+			await store.setFirefoxLoginState({
+				status: body.status || "idle",
+				firefox_url: body.firefox_url || "",
+			});
+			return jsonResponse({ ok: true });
+		}
+
 		// Optional Bearer key check for platform endpoints
 		if (env.GATEWAY_API_KEY) {
 			const auth = request.headers.get("Authorization") || "";
 			if (auth !== `Bearer ${env.GATEWAY_API_KEY}`) {
 				return jsonResponse({ error: "Unauthorized" }, 401);
+			}
+		}
+
+		// Trigger or poll Remote Firefox Login Takeover
+		if (url.pathname === "/api/firefox-login") {
+			if (request.method === "GET") {
+				return jsonResponse(await store.getFirefoxLoginState());
+			}
+			if (request.method === "POST") {
+				const repo = env.GITHUB_REPO || "vitobytestudio/workflowvito";
+				await store.setFirefoxLoginState({ status: "starting", firefox_url: "" });
+				const ghResp = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+					method: "POST",
+					headers: {
+						Accept: "application/vnd.github+json",
+						Authorization: `Bearer ${env.GH_TOKEN}`,
+						"User-Agent": "Gemini-Agent-Cloudflare-Gateway",
+						"Content-Type": "application/json",
+					},
+					body: JSON.stringify({
+						event_type: "firefox_login",
+						client_payload: {
+							timeout_minutes: "12",
+							callback_url: `${url.origin}/api/webhook/firefox-login`,
+						},
+					}),
+				});
+				if (!ghResp.ok) {
+					const errText = await ghResp.text();
+					return jsonResponse({ error: errText }, 502);
+				}
+				return jsonResponse({ status: "starting" });
 			}
 		}
 
