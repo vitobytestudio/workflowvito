@@ -204,3 +204,8 @@ dist
 ### Playwright ###
 /test-results/
 /playwright-report/
+
+### Python ###
+__pycache__/
+*.py[cod]
+
