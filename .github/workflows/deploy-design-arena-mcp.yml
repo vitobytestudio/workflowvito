@@ -21,10 +21,14 @@ jobs:
         working-directory: design-arena-mcp-template
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          echo "Token present: $([ -n "$CLOUDFLARE_API_TOKEN" ] && echo yes || echo no)"
+          echo "Account present: $([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo yes || echo no)"
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "Set CF_API_TOKEN in repo secrets to deploy - dry run only"
-            npx wrangler deploy --dry-run 2>&1 | tail -n 30 || true
-          else
-            npx wrangler deploy
+            echo "No token - dry run"
+            npx wrangler deploy --dry-run 2>&1 | tail -n 50 || true
+            exit 0
           fi
+          npx wrangler whoami 2>&1 | head -n 20 || true
+          npx wrangler deploy 2>&1 | tail -n 80
