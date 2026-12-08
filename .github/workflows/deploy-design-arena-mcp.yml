@@ -1,10 +1,5 @@
 name: Deploy Design Arena MCP
 on:
-  push:
-    branches: [main]
-    paths:
-      - "design-arena-mcp-template/**"
-      - ".github/workflows/deploy-design-arena-mcp.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,14 +19,12 @@ jobs:
         run: npx tsc --noEmit
       - name: Deploy
         working-directory: design-arena-mcp-template
-        continue-on-error: true
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "No token - dry run only (set CF_API_TOKEN to deploy)"
-            npx wrangler deploy --dry-run 2>&1 | tail -n 30 || echo "dry-run check done"
-            exit 0
+            echo "Set CF_API_TOKEN in repo secrets to deploy - dry run only"
+            npx wrangler deploy --dry-run 2>&1 | tail -n 30 || true
           else
             npx wrangler deploy
           fi
