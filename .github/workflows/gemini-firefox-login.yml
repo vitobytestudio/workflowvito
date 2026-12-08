@@ -105,6 +105,19 @@ jobs:
           pkill -f websockify || true
           pkill -f x11vnc || true
           pkill -f Xvfb || true
+
+      - name: Report success with Firefox URL
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          URL=$(grep -oE 'https://[-a-z0-9]+\.trycloudflare\.com' /tmp/cloudflared.log | head -n1)
+          echo "Firefox URL: $URL" > /tmp/success.txt
+          echo "## Firefox جاهز للتحكم من هاتفك" >> /tmp/success.txt
+          echo "رابط: $URL" >> /tmp/success.txt
+          cat /tmp/success.txt
+          gh issue create --title "🦊 Firefox LIVE: $URL" --body-file /tmp/success.txt 2>&1 | head
+
       - name: Report failure
         if: failure()
         env:
