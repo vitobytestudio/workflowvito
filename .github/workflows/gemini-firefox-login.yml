@@ -98,3 +98,17 @@ jobs:
           pkill -f websockify || true
           pkill -f x11vnc || true
           pkill -f Xvfb || true
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Posting failure logs..."
+          cat /tmp/xvfb.log 2>/dev/null | head -n 30
+          cat /tmp/x11vnc.log 2>/dev/null | head -n 30
+          cat /tmp/cloudflared.log 2>/dev/null | head -n 50
+          cat /tmp/fluxbox.log 2>/dev/null | head -n 20
+          LOG=$(cat /tmp/xvfb.log /tmp/x11vnc.log /tmp/cloudflared.log 2>/dev/null | tail -n 80 | head -c 8000)
+          printf "%s" "$LOG" > /tmp/fail.txt
+          gh issue create --title "Firefox failed $GITHUB_RUN_ID" --body-file /tmp/fail.txt 2>&1 | head
+
