@@ -66,7 +66,8 @@ function landing(origin: string, has: boolean, token: string | null) {
 <div class="card"><h3>🔌 ربط Claude</h3><code>${mcpUrl}</code><p class="muted">مع <code>Authorization: Bearer TOKEN</code> أو <code>?token=</code></p></div>
 <div class="card"><h3>🛠️ الأدوات (5)</h3><ul><li>chat</li><li>generate_image (خيارين → الأفضل)</li><li>generate_video (خيارين → الأفضل)</li><li>generate_voice</li><li>create_website</li></ul></div></body></html>`;
 }
-export default {
+export default { // trigger deploy
+
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
