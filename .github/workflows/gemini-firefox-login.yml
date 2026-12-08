@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: firefox-takeover-${{ github.actor }}
+  cancel-in-progress: false
+
 jobs:
   firefox-takeover:
     runs-on: ubuntu-latest
