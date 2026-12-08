@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+/* === FONTS === */
+@font-face { font-family: 'Cairo'; src: url('fonts/cairo-arabic-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('fonts/cairo-arabic-600-normal.woff2') format('woff2'); font-weight: 600; font-style: normal; }
+@font-face { font-family: 'Cairo'; src: url('fonts/cairo-arabic-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Tajawal'; src: url('fonts/tajawal-arabic-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+@font-face { font-family: 'Tajawal'; src: url('fonts/tajawal-arabic-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; }
+@font-face { font-family: 'Tajawal'; src: url('fonts/tajawal-arabic-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; }
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { font-size: 11pt; }
+body { font-family: 'Tajawal', 'DejaVu Sans', sans-serif; color:#1E293B; line-height:1.7; background:#fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* === PAGE SETUP === */
+@page {
+  size: A4;
+  margin: 0;
+  @bottom-center {
+    content: "المرجع AS2-ONB-2026-01  •  وثيقة سرية — Vito byte studio  •  صفحة " counter(page) " من " counter(pages);
+    font-family: 'Tajawal', sans-serif; font-size: 7pt; color:#94A3B8; border-top: 1px solid #E2E8F0; padding-top:6pt; width:90%;
+  }
+}
+@page :first {
+  margin: 0;
+  @bottom-center { content: none; }
+}
+
+/* === COVER === */
+.cover {
+  width:210mm; height:297mm; background: #0B1220; color:#fff; position:relative; overflow:hidden; page-break-after: always;
+  display:flex; flex-direction:column; justify-content:space-between; padding:0;
+}
+.cover-bg-pattern {
+  position:absolute; inset:0; opacity:0.06;
+  background: 
+    radial-gradient(circle at 20% 30%, #C9A86A 0%, transparent 50%),
+    radial-gradient(circle at 80% 70%, #3B82F6 0%, transparent 50%),
+    linear-gradient(180deg, transparent 60%, rgba(201,168,106,0.08) 100%);
+}
+.cover-grid {
+  position:absolute; inset:0; opacity:0.03;
+  background-image: linear-gradient(rgba(255,255,255,0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.4) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.cover-top { position:relative; z-index:2; padding:18mm 14mm 0 14mm; display:flex; justify-content:space-between; align-items:flex-start; }
+.logo-block { display:flex; gap:10px; align-items:center; }
+.logo-mark { width:42px; height:42px; background: linear-gradient(135deg, #C9A86A 0%, #E8D5B5 100%); border-radius:10px; display:flex; align-items:center; justify-content:center; font-family:'Cairo'; font-weight:700; font-size:18pt; color:#0B1220; }
+.logo-text h1 { font-family:'Cairo'; font-weight:700; font-size:10pt; letter-spacing:1.2px; color:#fff; }
+.logo-text p { font-family:'Tajawal'; font-size:7pt; color:#C9A86A; letter-spacing:2px; margin-top:1px; }
+.ref-badge { background: rgba(255,255,255,0.08); border:1px solid rgba(201,168,106,0.3); border-radius:20px; padding:6px 14px; display:flex; align-items:center; gap:8px; }
+.ref-badge .dot { width:7px; height:7px; background:#10B981; border-radius:50%; box-shadow:0 0 8px rgba(16,185,129,0.6); }
+.ref-badge span { font-family:'Tajawal'; font-size:7.5pt; color:#E2E8F0; letter-spacing:0.5px; }
+.ref-badge strong { font-family:'Cairo'; font-size:7.5pt; color:#C9A86A; }
+
+.cover-center { position:relative; z-index:2; padding:0 14mm; text-align:center; margin-top:6mm; }
+.eyebrow { display:inline-flex; align-items:center; gap:8px; background: rgba(201,168,106,0.12); border:1px solid rgba(201,168,106,0.25); border-radius:20px; padding:5px 14px; }
+.eyebrow span { font-family:'Tajawal'; font-size:7pt; letter-spacing:1.5px; color:#E8D5B5; }
+.main-title { font-family:'Cairo'; font-weight:700; font-size:26pt; line-height:1.25; color:#fff; margin-top:14px; }
+.main-title em { font-style:normal; color:#C9A86A; background: linear-gradient(90deg, #C9A86A, #E8D5B5); -webkit-background-clip:text; background-clip:text; }
+.subtitle-team { font-family:'Cairo'; font-weight:600; font-size:13pt; color:#94A3B8; margin-top:8px; letter-spacing:3px; }
+.divider-gold { width:60px; height:3px; background: linear-gradient(90deg, #C9A86A, transparent); margin:14px auto; border-radius:2px; }
+.cover-desc { font-family:'Tajawal'; font-size:9pt; color:#CBD5E1; line-height:1.8; max-width:145mm; margin:0 auto; }
+
+.member-card { position:relative; z-index:2; margin:10mm 14mm 0 14mm; background: rgba(255,255,255,0.06); backdrop-filter: blur(12px); border:1px solid rgba(255,255,255,0.08); border-top:1px solid rgba(201,168,106,0.25); border-radius:16px; padding:14px 16px; display:flex; justify-content:space-between; align-items:center; }
+.member-left { display:flex; gap:14px; align-items:center; }
+.avatar { width:48px; height:48px; background: linear-gradient(135deg, #1E3A5F 0%, #0F172A 100%); border:1px solid rgba(201,168,106,0.3); border-radius:12px; display:flex; align-items:center; justify-content:center; font-family:'Cairo'; font-weight:700; font-size:13pt; color:#C9A86A; }
+.member-info h3 { font-family:'Cairo'; font-weight:700; font-size:11pt; color:#fff; }
+.member-info p { font-family:'Tajawal'; font-size:7.5pt; color:#94A3B8; margin-top:1px; }
+.member-meta { text-align:left; }
+.member-meta .label { font-family:'Tajawal'; font-size:6.5pt; color:#64748B; letter-spacing:1px; }
+.member-meta .value { font-family:'Cairo'; font-weight:600; font-size:8pt; color:#E8D5B5; margin-top:2px; }
+.member-meta .date { font-family:'Tajawal'; font-size:7.5pt; color:#fff; background: #C9A86A; padding:2px 8px; border-radius:6px; display:inline-block; margin-top:4px; }
+
+.cover-bottom { position:relative; z-index:2; padding:0 14mm 10mm 14mm; }
+.specs { display:flex; gap:8px; margin-top:8mm; }
+.spec { flex:1; background: rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.06); border-radius:10px; padding:10px 12px; text-align:center; }
+.spec .icon { width:28px; height:28px; background: rgba(201,168,106,0.15); border-radius:7px; display:flex; align-items:center; justify-content:center; margin:0 auto 6px auto; font-size:12pt; }
+.spec h4 { font-family:'Cairo'; font-weight:700; font-size:7.5pt; color:#fff; }
+.spec p { font-family:'Tajawal'; font-size:6.5pt; color:#94A3B8; margin-top:2px; line-height:1.5; }
+.confidential { margin-top:8px; display:flex; align-items:center; justify-content:center; gap:6px; }
+.confidential span { font-family:'Tajawal'; font-size:6pt; color:#475569; letter-spacing:1px; }
+.conf-line { height:1px; flex:1; background: rgba(255,255,255,0.08); }
+
+/* === CONTENT PAGES === */
+.page { padding:10mm 14mm 14mm 14mm; }
+.header-bar { display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1.5px solid #E2E8F0; margin-bottom:8mm; }
+.header-brand { display:flex; gap:8px; align-items:center; }
+.header-mark { width:26px; height:26px; background:#0B1220; border-radius:6px; display:flex; align-items:center; justify-content:center; font-family:'Cairo'; font-weight:700; font-size:9pt; color:#C9A86A; }
+.header-brand h2 { font-family:'Cairo'; font-weight:700; font-size:7.5pt; color:#0B1220; }
+.header-brand p { font-family:'Tajawal'; font-size:6pt; color:#64748B; letter-spacing:1px; }
+.header-ref { text-align:left; }
+.header-ref .lbl { font-family:'Tajawal'; font-size:6pt; color:#94A3B8; letter-spacing:0.8px; }
+.header-ref .val { font-family:'Cairo'; font-weight:700; font-size:7.5pt; color:#0B1220; }
+.status { font-family:'Tajawal'; font-size:6pt; color:#059669; background:#ECFDF5; border:1px solid #A7F3D0; padding:2px 7px; border-radius:10px; display:inline-block; margin-top:2px; }
+
+/* notice */
+.notice { background: #FFFBEB; border:1px solid #FDE68A; border-right:3px solid #F59E0B; border-radius:10px; padding:9px 12px; display:flex; gap:10px; align-items:flex-start; margin-bottom:6mm; }
+.notice-icon { width:22px; height:22px; background:#F59E0B; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:10pt; flex-shrink:0; margin-top:1px; }
+.notice h4 { font-family:'Cairo'; font-weight:700; font-size:8pt; color:#92400E; }
+.notice p { font-family:'Tajawal'; font-size:7.5pt; color:#78350F; line-height:1.7; margin-top:2px; }
+
+/* section */
+.section { margin-bottom:7mm; }
+.section-head { display:flex; gap:10px; align-items:center; margin-bottom:4mm; }
+.num { width:32px; height:32px; background: linear-gradient(135deg, #0B1220 0%, #1E3A5F 100%); border-radius:8px; display:flex; align-items:center; justify-content:center; font-family:'Cairo'; font-weight:700; font-size:10pt; color:#C9A86A; flex-shrink:0; }
+.section-head h2 { font-family:'Cairo'; font-weight:700; font-size:12pt; color:#0B1220; }
+.section-head .line { flex:1; height:1px; background:#E2E8F0; margin-right:8px; }
+.section-intro { font-family:'Tajawal'; font-size:8.5pt; color:#475569; line-height:1.9; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; margin-bottom:4mm; }
+
+/* dual path */
+.dual { display:flex; gap:8px; margin-bottom:4mm; }
+.path-card { flex:1; border-radius:12px; padding:12px; position:relative; overflow:hidden; }
+.path-card.gold { background: linear-gradient(135deg, #0B1220 0%, #1A2847 100%); color:#fff; border:1px solid rgba(201,168,106,0.2); }
+.path-card.light { background:#fff; border:1px solid #E2E8F0; }
+.path-card .badge { position:absolute; top:10px; left:10px; font-family:'Tajawal'; font-size:6pt; letter-spacing:0.8px; padding:2px 7px; border-radius:10px; }
+.path-card.gold .badge { background: #C9A86A; color:#0B1220; font-weight:700; }
+.path-card.light .badge { background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; }
+.path-card h3 { font-family:'Cairo'; font-weight:700; font-size:9pt; margin-top:4px; }
+.path-card.gold h3 { color:#E8D5B5; }
+.path-card.light h3 { color:#0B1220; }
+.path-card h4 { font-family:'Tajawal'; font-weight:700; font-size:7.5pt; margin-top:6px; }
+.path-card p, .path-card li { font-family:'Tajawal'; font-size:7.5pt; line-height:1.8; }
+.path-card.gold p, .path-card.gold li { color:#CBD5E1; }
+.path-card.light p, .path-card.light li { color:#475569; }
+.path-card ul { list-style:none; margin-top:6px; }
+.path-card li { padding-right:10px; position:relative; }
+.path-card li::before { content:"•"; position:absolute; right:0; color:#C9A86A; font-weight:700; }
+.path-card.light li::before { color:#3B82F6; }
+.highlight { background: rgba(201,168,106,0.15); border:1px solid rgba(201,168,106,0.25); border-radius:6px; padding:4px 8px; margin-top:8px; display:flex; gap:6px; align-items:center; }
+.highlight.light-hl { background:#ECFDF5; border-color:#A7F3D0; }
+.highlight span { font-family:'Tajawal'; font-size:7pt; font-weight:500; }
+.path-card.gold .highlight span { color:#E8D5B5; }
+.path-card.light .highlight span { color:#065F46; }
+
+/* badge 100% */
+.badge-100 { display:flex; align-items:center; justify-content:center; gap:8px; background: linear-gradient(90deg, #ECFDF5 0%, #F0FDF4 100%); border:1px solid #A7F3D0; border-radius:10px; padding:8px; margin-bottom:4mm; }
+.badge-100 .circle { width:28px; height:28px; background:#059669; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-family:'Cairo'; font-weight:700; font-size:9pt; }
+.badge-100 h4 { font-family:'Cairo'; font-weight:700; font-size:8.5pt; color:#065F46; }
+.badge-100 p { font-family:'Tajawal'; font-size:7pt; color:#047857; }
+
+/* requirements cards */
+.req-grid { display:flex; gap:8px; margin-bottom:3mm; }
+.req-card { flex:1; background:#fff; border:1px solid #E2E8F0; border-radius:10px; padding:10px 11px; }
+.req-card .head { display:flex; gap:8px; align-items:center; margin-bottom:6px; }
+.req-card .ico { width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:11pt; flex-shrink:0; }
+.req-card.code .ico { background:#EFF6FF; }
+.req-card.lang .ico { background:#FEF3C7; }
+.req-card.cv .ico { background:#F3E8FF; }
+.req-card h4 { font-family:'Cairo'; font-weight:700; font-size:8pt; color:#0B1220; line-height:1.3; }
+.req-card ul { list-style:none; }
+.req-card li { font-family:'Tajawal'; font-size:7.5pt; color:#475569; line-height:1.7; padding-right:10px; position:relative; }
+.req-card li::before { content:"—"; position:absolute; right:0; color:#94A3B8; }
+.tech-bar { display:flex; gap:6px; margin-bottom:4mm; }
+.tech-item { flex:1; display:flex; align-items:center; gap:7px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:7px 9px; }
+.tech-item .ti { width:22px; height:22px; background:#0B1220; border-radius:6px; display:flex; align-items:center; justify-content:center; color:#C9A86A; font-size:9pt; flex-shrink:0; }
+.tech-item h5 { font-family:'Cairo'; font-weight:700; font-size:7pt; color:#0B1220; }
+.tech-item p { font-family:'Tajawal'; font-size:6.5pt; color:#64748B; line-height:1.4; }
+.tech-item.warn { background:#FEF2F2; border-color:#FECACA; }
+.tech-item.warn .ti { background:#DC2626; color:#fff; }
+
+/* KYC */
+.kyc { display:flex; gap:8px; background: linear-gradient(90deg, #F8FAFC 0%, #EFF6FF 100%); border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; margin-bottom:4mm; align-items:center; }
+.kyc-icon { width:32px; height:32px; background:#0B1220; border-radius:8px; display:flex; align-items:center; justify-content:center; color:#C9A86A; font-size:13pt; flex-shrink:0; }
+.kyc h4 { font-family:'Cairo'; font-weight:700; font-size:8pt; color:#0B1220; }
+.kyc p { font-family:'Tajawal'; font-size:7.5pt; color:#475569; margin-top:2px; line-height:1.7; }
+
+/* compliance */
+.compliance { display:flex; gap:8px; margin-bottom:4mm; }
+.comp-card { flex:1; border-radius:10px; padding:10px 11px; border:1.2px solid; }
+.comp-card.red { background:#FEF2F2; border-color:#FECACA; }
+.comp-card.amber { background:#FFFBEB; border-color:#FDE68A; }
+.comp-card.blue { background:#EFF6FF; border-color:#BFDBFE; }
+.comp-card .c-head { display:flex; gap:7px; align-items:center; margin-bottom:5px; }
+.comp-card .c-ico { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:9pt; flex-shrink:0; }
+.comp-card.red .c-ico { background:#DC2626; }
+.comp-card.amber .c-ico { background:#D97706; }
+.comp-card.blue .c-ico { background:#2563EB; }
+.comp-card h4 { font-family:'Cairo'; font-weight:700; font-size:7.5pt; }
+.comp-card.red h4 { color:#991B1B; }
+.comp-card.amber h4 { color:#92400E; }
+.comp-card.blue h4 { color:#1E40AF; }
+.comp-card p { font-family:'Tajawal'; font-size:7pt; line-height:1.7; }
+.comp-card.red p { color:#7F1D1D; }
+.comp-card.amber p { color:#78350F; }
+.comp-card.blue p { color:#1E3A8A; }
+
+/* payout table */
+.payout-head { display:flex; align-items:center; justify-content:space-between; margin:5mm 0 3mm 0; }
+.payout-head h3 { font-family:'Cairo'; font-weight:700; font-size:10pt; color:#0B1220; display:flex; align-items:center; gap:8px; }
+.payout-head h3 i { width:26px; height:26px; background:#0B1220; border-radius:7px; display:flex; align-items:center; justify-content:center; color:#C9A86A; font-size:10pt; font-style:normal; }
+.payout-head span { font-family:'Tajawal'; font-size:6.5pt; color:#64748B; background:#F1F5F9; border:1px solid #E2E8F0; padding:3px 8px; border-radius:10px; }
+table { width:100%; border-collapse:separate; border-spacing:0; border:1px solid #E2E8F0; border-radius:10px; overflow:hidden; margin-bottom:4mm; }
+th { font-family:'Cairo'; font-weight:700; font-size:7pt; color:#475569; background:#F8FAFC; padding:7px 10px; text-align:right; border-bottom:1px solid #E2E8F0; letter-spacing:0.5px; }
+td { font-family:'Tajawal'; font-size:7.5pt; color:#334155; padding:8px 10px; border-bottom:1px solid #F1F5F9; vertical-align:top; line-height:1.7; }
+tr:last-child td { border-bottom:none; }
+td:first-child { font-weight:700; color:#0B1220; background:#F8FAFC; width:92px; border-left:1px solid #E2E8F0; }
+.tag { display:inline-block; font-family:'Tajawal'; font-size:6.5pt; font-weight:700; padding:2px 6px; border-radius:6px; margin-left:4px; }
+.tag.green { background:#ECFDF5; color:#065F46; border:1px solid #A7F3D0; }
+.tag.blue { background:#EFF6FF; color:#1E40AF; border:1px solid #BFDBFE; }
+.tag.gold { background:#FFFBEB; color:#92400E; border:1px solid #FDE68A; }
+.note-box { background:#F8FAFC; border:1px dashed #CBD5E1; border-radius:8px; padding:8px 10px; display:flex; gap:8px; align-items:flex-start; margin-bottom:4mm; }
+.note-box p { font-family:'Tajawal'; font-size:7pt; color:#475569; line-height:1.7; }
+
+/* commitments */
+.commit { display:flex; gap:8px; margin-bottom:4mm; }
+.commit-item { flex:1; background:#fff; border:1px solid #E2E8F0; border-radius:10px; padding:10px; text-align:center; }
+.commit-item .ci { width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin:0 auto 6px auto; font-size:12pt; }
+.commit-item:nth-child(1) .ci { background:#EFF6FF; }
+.commit-item:nth-child(2) .ci { background:#ECFDF5; }
+.commit-item:nth-child(3) .ci { background:#FEF3C7; }
+.commit-item:nth-child(4) .ci { background:#F3E8FF; }
+.commit-item h4 { font-family:'Cairo'; font-weight:700; font-size:7.5pt; color:#0B1220; }
+.commit-item p { font-family:'Tajawal'; font-size:6.5pt; color:#64748B; line-height:1.6; margin-top:3px; }
+
+/* signature */
+.sig { display:flex; gap:12px; margin-top:6mm; }
+.sig-box { flex:1; background:#fff; border:1.5px solid #E2E8F0; border-radius:12px; padding:12px 14px; position:relative; overflow:hidden; }
+.sig-box::before { content:""; position:absolute; top:0; right:0; left:0; height:3px; }
+.sig-box.dark::before { background: linear-gradient(90deg, #0B1220, #C9A86A); }
+.sig-box.gold::before { background: linear-gradient(90deg, #C9A86A, #E8D5B5); }
+.sig-box h4 { font-family:'Cairo'; font-weight:700; font-size:8pt; color:#0B1220; display:flex; align-items:center; gap:6px; }
+.sig-box .role { font-family:'Tajawal'; font-size:6.5pt; color:#64748B; margin-top:1px; }
+.sig-line { margin-top:14px; border-top:1px dashed #CBD5E1; padding-top:8px; display:flex; justify-content:space-between; }
+.sig-line span { font-family:'Tajawal'; font-size:6.5pt; color:#94A3B8; }
+.stamp { width:62px; height:62px; border:1.5px solid #C9A86A; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; margin:10px auto 0 auto; opacity:0.9; }
+.stamp span { font-family:'Cairo'; font-weight:700; font-size:6pt; color:#0B1220; line-height:1.2; text-align:center; }
+.stamp small { font-family:'Tajawal'; font-size:5pt; color:#A68A5B; letter-spacing:0.8px; }
+.help { text-align:center; margin-top:6mm; background: linear-gradient(90deg, #0B1220 0%, #1A2847 100%); border-radius:10px; padding:10px; color:#fff; }
+.help p { font-family:'Tajawal'; font-size:7.5pt; color:#E2E8F0; }
+.help strong { font-family:'Cairo'; color:#C9A86A; }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-bg-pattern"></div><div class="cover-grid"></div>
+  <div class="cover-top">
+    <div class="logo-block">
+      <div class="logo-mark">V</div>
+      <div class="logo-text"><h1>VITO BYTE STUDIO</h1><p>حاضنة أعمال • استوديو تقني — وهران</p></div>
+    </div>
+    <div class="ref-badge"><span class="dot"></span><span>المرجع <strong>AS2-ONB-2026-01</strong></span></div>
+  </div>
+
+  <div class="cover-center">
+    <div class="eyebrow"><span>✦</span><span>وثيقة رسمية — مسار التشغيل التقني والدخل المباشر</span><span>✦</span></div>
+    <div class="main-title">وثيقة الانضمام<br><em>والتشغيل التقني</em></div>
+    <div class="subtitle-team">فريق AS2 — وكلاء الذكاء الاصطناعي</div>
+    <div class="divider-gold"></div>
+    <p class="cover-desc">وثيقة توظيف بعد اجتياز الاختبارات — تفتح للعضو مسارين متكاملين: <b style="color:#E8D5B5">دخل أساسي بالساعة بالدولار عبر Outlier AI و Alignerr</b> بعد القبول، ومسار مشاريع AS2 بنظام الشراكة. بدون اقتطاع — ملكيتك 100%.</p>
+  </div>
+
+  <div class="member-card">
+    <div class="member-left">
+      <div class="avatar">IC</div>
+      <div class="member-info"><h3>Ilyass chamali</h3><p>Partner Software Developer — مطور برمجيات</p><p style="font-size:6.5pt;color:#C9A86A;margin-top:2px;letter-spacing:0.5px">WEBSITE • SAAS • APPLICATION  —  FRONT-END / BACK-END / MOBILE</p></div>
+    </div>
+    <div class="member-meta">
+      <div class="label">تاريخ الإصدار</div><div class="value">21 نوفمبر 2026</div><div class="date">AS2-ONB-2026-01</div>
+      <div class="label" style="margin-top:4px">الجنسية</div><div class="value" style="font-size:7.5pt">المملكة المغربية 🇲🇦</div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="specs">
+      <div class="spec"><div class="icon">◈</div><h4>يضمن دخلاً فورياً</h4><p>بعد القبول — مهام<br>Coding & AI Evaluation</p></div>
+      <div class="spec"><div class="icon">⬢</div><h4>100% بدون عمولة</h4><p>أرباحك تُحوّل مباشرة<br>من المنصة لحسابك</p></div>
+      <div class="spec"><div class="icon">⬣</div><h4>حاضنة رسمية</h4><p>Vito byte studio<br>تأهيل • شفافية • أولوية مشاريع</p></div>
+    </div>
+    <div class="confidential"><div class="conf-line"></div><span>🔒 وثيقة سرية — مخصصة للعضو المذكور فقط</span><div class="conf-line"></div></div>
+  </div>
+</div>
+
+<!-- PAGE 1 -->
+<div class="page">
+  <div class="header-bar">
+    <div class="header-brand"><div class="header-mark">V</div><div><h2>VITO BYTE STUDIO</h2><p>WHRAN — AS2 TEAM</p></div></div>
+    <div class="header-ref"><div class="lbl">المرجع</div><div class="val">AS2-ONB-2026-01</div><span class="status">● سارية — 21 نوفمبر 2026</span></div>
+  </div>
+
+  <div class="notice">
+    <div class="notice-icon">!</div>
+    <div><h4>تنويه قانوني هام — القبول والاستمرارية</h4><p>القبول والاستمرارية والأجر في كل منصة <b>يخضع حصرياً لتقييمها المستقل واجتياز الاختبارات وتوفر المشاريع</b>. دور Vito byte studio هو التأهيل والتوجيه التقني ومراجعة السيرة — لا نضمن قبول المنصة ولا نتدخل في قراراتها. هذه هي المعاصرة ونحن نتحقق من المتطلبات.</p></div>
+  </div>
+
+  <!-- SECTION 1 -->
+  <div class="section">
+    <div class="section-head"><div class="num">01</div><h2>هيكل العمل ومسار الدخل الأساسي</h2><div class="line"></div></div>
+    <div class="section-intro">يعتمد فريق AS2 خلال مرحلة التوسّع وإطلاق المشاريع نموذجاً مزدوجاً يهدف إلى تمكين العضو من <b>فرصة دخل مستقل بالدولار بعد اجتياز التقييم</b>، مع حفظ كامل حقوقه في مشاريع الفريق المستقبلية.</div>
+
+    <div class="dual">
+      <div class="path-card gold">
+        <span class="badge">المسار الأساسي</span>
+        <h3>الدخل بالساعة — Outlier AI و Alignerr</h3>
+        <h4>مهام تدريب وتقييم نماذج الذكاء الاصطناعي البرمجية</h4>
+        <ul>
+          <li>Coding & AI Evaluation — كتابة حلول، مراجعة أكواد، وتبريرات تقنية بالإنجليزية</li>
+          <li>يتم تأهيل العضو وتوجيهه تقنياً استناداً إلى خبرة الفريق السابقة للعمل على المنصتين بعد القبول المستقل</li>
+          <li><b style="color:#E8D5B5">يضمن دخلاً فورياً</b> عند بدء المهام — بالساعة، يُدفع بالدولار حسب شروط كل منصة</li>
+        </ul>
+        <div class="highlight"><span>▸</span><span>التسجيل في المنصتين معاً يضاعف فرص ظهور المهام — إدارة توفر المهام مسؤولية العضو</span></div>
+      </div>
+      <div class="path-card light">
+        <span class="badge">المسار الثاني</span>
+        <h3>مسار مشاريع الفريق — AS2 Projects</h3>
+        <h4 style="color:#1E40AF">Revenue Share / الأجر بالمهمة</h4>
+        <p>يشارك العضو في مهام تطويرية محددة أو مشاريع عملاء مخصصة داخل الفريق بنظام:</p>
+        <ul>
+          <li><b>الشراكة والنسبة</b> (Revenue Share) — أو <b>الأجر بالمهمة</b> حسب اتفاق مسبق مكتوب لكل مشروع</li>
+          <li>دون أي إلزام بساعات دوام يومية غير مدفوعة — كل مهمة باتفاق مستقل</li>
+          <li>الأولوية للأعضاء المؤهلين عند توفر مشاريع الشركة</li>
+        </ul>
+        <div class="highlight light-hl"><span>✓</span><span>إذا لم تتوفر مهام الشركة حالياً — فقد فتحنا لك باباً حقيقياً للدخل المستقل</span></div>
+      </div>
+    </div>
+
+    <div class="badge-100">
+      <div class="circle">100%</div>
+      <div><h4>ملكية الأرباح بنسبة 100% — بدون عمولة</h4><p>لا تقتطع إدارة فريق AS2 أي نسبة أو عمولة من أرباح العضو المحققة على هاتين المنصتين؛ إذ تُحوَّل كامل مستحقاته المستحقة من المنصة مباشرة إلى حسابه البنكي أو محفظته الشخصية حسب شروط كل منصة.</p></div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 -->
+  <div class="section">
+    <div class="section-head"><div class="num">02</div><h2>المتطلبات التقنية والمهنية الكاملة</h2><div class="line"></div></div>
+    <div style="font-family:'Tajawal';font-size:7.5pt;color:#64748B;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:6px 10px;margin-bottom:3mm;text-align:center">لزيادة فرص القبول واستمرارية المهام في منصتي <b style="color:#92400E">Outlier AI</b> و <b style="color:#92400E">Alignerr</b>، يوصى باستيفاء المتطلبات التالية قبل بدء التسجيل</div>
+
+    <div class="req-grid">
+      <div class="req-card code"><div class="head"><div class="ico">💻</div><h4>المتطلبات البرمجية<br><span style="font-weight:400;color:#64748B;font-size:6.5pt">لغة واحدة بإتقان عملي</span></h4></div>
+        <ul>
+          <li>إتقان عملي للغة برمجة واحدة على الأقل: <b>Python</b> أو <b>JavaScript / TypeScript</b> أو <b>C++</b> أو تطوير الويب</li>
+          <li>القدرة على قراءة الأكواد، اكتشاف الأخطاء (Debugging)، وكتابة حلول نظيفة مشروحة</li>
+          <li>ملاءم تماماً لتخصصك: <b>Website / SaaS / Application</b></li>
+        </ul>
+      </div>
+      <div class="req-card lang"><div class="head"><div class="ico">🌐</div><h4>المتطلبات اللغوية<br><span style="font-weight:400;color:#64748B;font-size:6.5pt">إنجليزية تقنية + ميزة تنافسية</span></h4></div>
+        <ul>
+          <li>إتقان الإنجليزية (قراءة وكتابة تقنية) للتعامل مع التعليمات وكتابة التبريرات <i>Justifications</i></li>
+          <li>ميزة: إتقان <b>العربية والفرنسية</b> في المهام متعددة اللغات ذات المنافسة الأقل</li>
+          <li>الدقة اللغوية ترفع تقييم الجودة مباشرة</li>
+        </ul>
+      </div>
+      <div class="req-card cv"><div class="head"><div class="ico">📄</div><h4>السيرة الذاتية<br><span style="font-weight:400;color:#64748B;font-size:6.5pt">CV احترافي بالإنجليزية</span></h4></div>
+        <ul>
+          <li>سيرة ذاتية احترافية بالإنجليزية بصيغة PDF تبرز المشاريع البرمجية والمهارات التقنية</li>
+          <li>يتولى فريق AS2 <b>مراجعتها وتحسينها قبل التقديم</b> مجاناً — ضمن التأهيل</li>
+          <li>CV قوي = قبول أسرع + مهام أعلى أجراً</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tech-bar">
+      <div class="tech-item"><div class="ti">▣</div><div><h5>حاسوب حديث + Chrome / Edge</h5><p>متصفح محدث واتصال إنترنت مستقر من المغرب</p></div></div>
+      <div class="tech-item warn"><div class="ti">✕</div><div><h5>حظر تام لـ VPN / Proxy</h5><p>يجب الدخول دائماً من عنوان IP مغربي حقيقي وثابت — أي VPN قد يؤدي لتعليق الحساب حسب سياسات المنصتين</p></div></div>
+    </div>
+
+    <div class="kyc"><div class="kyc-icon">◉</div><div><h4>متطلبات توثيق الهوية (KYC) — فحص مباشر</h4><p>بطاقة التعريف الوطنية المغربية <b>CNIE</b> سارية المفعول أو جواز سفر ساري، لإتمام التحقق من الهوية وفحص الوجه المباشر <b>Liveness Check</b> حسب متطلبات كل منصة. الاسم في المنصة يجب أن يطابق الوثيقة حرفياً.</p></div></div>
+  </div>
+</div>
+
+<!-- PAGE 2 -->
+<div class="page">
+  <div class="header-bar">
+    <div class="header-brand"><div class="header-mark">V</div><div><h2>VITO BYTE STUDIO — AS2</h2><p>المرجع AS2-ONB-2026-01</p></div></div>
+    <div class="header-ref"><div class="lbl">العضو</div><div class="val">Ilyass chamali — المغرب</div><span class="status">Partner Software Developer</span></div>
+  </div>
+
+  <!-- SECTION 3 -->
+  <div class="section">
+    <div class="section-head"><div class="num">03</div><h2>شروط العمل وبروتوكول حماية الحساب</h2><div class="line"></div></div>
+    <div class="section-intro">يلتزم العضو بالقواعد التالية لتفادي إغلاق الحساب أو تجميد الأرباح — المنصتان تراقبان بالذكاء الاصطناعي وتطبقان العقوبات تلقائياً.</div>
+    <div class="compliance">
+      <div class="comp-card red"><div class="c-head"><div class="c-ico">1</div><h4>حساب شخصي واحد</h4></div><p>يُمنع فتح أكثر من حساب أو مشاركة بيانات الدخول مع أي طرف آخر. كل حساب مرتبط بهوية واحدة ووثيقة واحدة.</p></div>
+      <div class="comp-card amber"><div class="c-head"><div class="c-ico">2</div><h4>حظر AI والنسخ خارج المسموح</h4></div><p>تراقب المنصتان سلوك الكتابة والوقت المستغرق؛ يُمنع توليد الإجابات عبر أدوات AI خارجية أو نسخ ولصق الأكواد من مصادر خارجية أثناء المهمة.</p></div>
+      <div class="comp-card blue"><div class="c-head"><div class="c-ico">3</div><h4>حظر Time Padding</h4></div><p>يُمنع إطالة وقت المهمة عمداً لزيادة الأجر. الفوترة بالوقت الحقيقي — أي تلاعب يكشفه النظام ويؤدي لخصم أو إغلاق.</p></div>
+    </div>
+    <div class="note-box"><span style="font-size:10pt">⚠️</span><p><b>خلل واحد = خطر الإغلاق:</b> VPN، حساب مكرر، نسخ كود، أو Time Padding — أي منها قد يؤدي لتعليق دائم وفقدان الأرباح المعلقة. الالتزام هو الضمان الوحيد.</p></div>
+  </div>
+
+  <!-- SECTION 4a -->
+  <div class="section">
+    <div class="section-head"><div class="num">04</div><h2>إدارة توفر المهام وقنوات السحب — المغرب</h2><div class="line"></div></div>
+
+    <div class="payout-head"><h3><i>◈</i> قنوات السحب المعتمدة</h3><span>الدفع بالدولار → تحويل للدرهم حسب القناة</span></div>
+
+    <table>
+      <tr><th>المنصة</th><th>طريقة السحب الرسمية</th><th>التفاصيل للمغرب</th><th>التوقيت</th></tr>
+      <tr>
+        <td>Outlier AI <span class="tag gold">Outlier</span></td>
+        <td><b>PayPal</b> أو <b>AirTM</b> (اختياري عند الإعداد) — تُحوّل المستحقات مباشرة من المنصة</td>
+        <td>السحب لمحفظتك ثم للبنك المحلي: <b>CIH Code 30</b> أو بطاقة <b>Mastercard</b> مرتبطة. AirTM يوفر مرونة أعلى للمغرب.</td>
+        <td><span class="tag green">أسبوعي</span><br>الثلاثاء / الأربعاء</td>
+      </tr>
+      <tr>
+        <td>Alignerr <span class="tag blue">Alignerr</span></td>
+        <td><b>Deel</b> (المنصة الرسمية) — دفع موحد وموثق</td>
+        <td>من Deel إلى: <b>RIB / SWIFT</b> لحساب <b>CIH</b> أو <b>التجاري وفا بنك</b> أو <b>Bank of Africa</b> — أو <b>PayPal</b>. الاسم يجب أن يطابق الوثيقة.</td>
+        <td><span class="tag blue">شهري / نصف شهري</span><br>حسب Deel</td>
+      </tr>
+    </table>
+    <div class="note-box"><span>💡</span><p><b>نصيحة للمغرب:</b> افتح حساب <b>CIH Bank</b> (Code 30 مجاني للشباب) + فعّل PayPal مغربي بالبطاقة البنكية. للـ SWIFT اطلب RIB الدولي من وكالتك. التسجيل في <b>المنصتين معاً</b> هو أفضل إدارة لتوفر المهام — إذا قلّت مهام واحدة، تعمل على الأخرى.</p></div>
+  </div>
+
+  <!-- SECTION 4b commitments -->
+  <div class="section">
+    <div class="section-head"><div class="num">05</div><h2>التزامات فريق AS2 — ماذا نقدم لك؟</h2><div class="line"></div></div>
+    <div class="commit">
+      <div class="commit-item"><div class="ci">✦</div><h4>تأهيل شامل</h4><p>مراجعة CV + تحضير لاختبارات القبول <b>Coding & Assessment Prep</b> + مشاركة أفضل الممارسات</p></div>
+      <div class="commit-item"><div class="ci">◈</div><h4>شفافية 100%</h4><p>جميع الأرباح المحققة من المنصتين هي حق خالص للعضو حسب شروط كل منصة — تُدفع له مباشرة دون وساطة مالية من AS2</p></div>
+      <div class="commit-item"><div class="ci">⬢</div><h4>أولوية المشاريع</h4><p>للعضو الأولوية في استلام مهام AS2 المدفوعة أو مشاريع العملاء وفق اتفاق مالي مسبق</p></div>
+      <div class="commit-item"><div class="ci">⬣</div><h4>السرية والملكية</h4><p>يلتزم العضو بالحفاظ على سرية الأكواد والوكلاء والخطط الداخلية الخاصة بفريق AS2</p></div>
+    </div>
+  </div>
+
+  <!-- SIGNATURE -->
+  <div class="section">
+    <div class="section-head"><div class="num">✦</div><h2>الاعتماد والتوقيع</h2><div class="line"></div></div>
+    <div class="sig">
+      <div class="sig-box dark">
+        <h4>◈ اعتماد إدارة فريق AS2 — Vito byte studio</h4><p class="role">الجهة الحاضنة — وهران، الجزائر</p>
+        <div style="margin-top:12px;font-family:'Tajawal';font-size:7pt;color:#475569;line-height:1.6">
+          <div style="display:flex;justify-content:space-between"><span>الاسم والصفة:</span><span style="border-bottom:1px dashed #CBD5E1;flex:1;margin:0 6px"></span></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><span>التوقيع والختم الرقمي:</span><span style="border-bottom:1px dashed #CBD5E1;flex:1;margin:0 6px"></span></div>
+        </div>
+        <div class="stamp"><span>VITO BYTE<br>STUDIO</span><small>AS2 • 2026</small></div>
+        <div class="sig-line"><span>التاريخ: 21 نوفمبر 2026</span><span>المرجع: AS2-ONB-2026-01</span></div>
+      </div>
+      <div class="sig-box gold">
+        <h4>⬢ موافقة العضو الشريك</h4><p class="role">Ilyass chamali — المملكة المغربية</p>
+        <div style="margin-top:12px;font-family:'Tajawal';font-size:7pt;color:#475569;line-height:1.6">
+          <div style="display:flex;justify-content:space-between"><span>الاسم الكامل:</span><span style="border-bottom:1px solid #0B1220;flex:1;margin:0 6px"></span></div>
+          <div style="display:flex;justify-content:space-between;margin-top:8px"><span>التوقيع والتاريخ:</span><span style="border-bottom:1px solid #0B1220;flex:1;margin:0 6px"></span></div>
+        </div>
+        <div style="margin:14px auto 0 auto;width:54px;height:54px;border:1.5px dashed #CBD5E1;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Tajawal';font-size:6pt;color:#94A3B8;text-align:center;line-height:1.4">مكان<br>التوقيع</div>
+        <div class="sig-line"><span>التوقيع يعني قبول الشروط أعلاه</span><span>نسخة واحدة لكل طرف</span></div>
+      </div>
+    </div>
+    <div class="help"><p>لأي استفسار فريق <strong>Vito byte studio</strong> في الخدمة — تواصل عبر القناة الرسمية لفريق AS2 • هذه الوثيقة لا تطلب دفع أي رسوم</p></div>
+    <p style="text-align:center;font-family:'Tajawal';font-size:6pt;color:#94A3B8;margin-top:4mm;letter-spacing:0.5px">وثيقة داخلية سرية — يُمنع مشاركتها خارج الفريق • Vito byte studio — وهران • إصدار 1.0 — 21/11/2026</p>
+  </div>
+</div>
+
+</body>
+</html>
