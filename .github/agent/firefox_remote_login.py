@@ -343,10 +343,10 @@ async def main() -> int:
         state["context"] = context
         state["page"] = page
 
-        await page.goto(
-            "https://accounts.google.com/ServiceLogin?continue=https://gemini.google.com/app",
-            wait_until="domcontentloaded",
-        )
+        target_url = os.getenv("INTELLIGENCE_URL", "")
+        if not target_url:
+            target_url = "https://accounts.google.com/ServiceLogin?continue=https://gemini.google.com/app"
+        await page.goto(target_url, wait_until="domcontentloaded")
 
         captured_cookies: dict[str, str] = {}
         logged_in_detected_at: float | None = None
@@ -358,14 +358,15 @@ async def main() -> int:
             if pages and pages[-1] != state["page"]:
                 state["page"] = pages[-1]
 
+            # Detect login success - generic: if on intelligence.ai chat and has any session cookie
+            intel_mode = "intelligence.ai" in os.getenv("INTELLIGENCE_URL","")
             on_gemini_app = any(
-                "gemini.google.com" in (pg.url or "") and "accounts.google.com" not in (pg.url or "")
+                ("intelligence.ai" in (pg.url or "") if intel_mode else "gemini.google.com" in (pg.url or "")) and "accounts.google.com" not in (pg.url or "")
                 for pg in pages
             )
 
-            raw_cookies = await context.cookies(
-                ["https://gemini.google.com", "https://google.com", "https://accounts.google.com"]
-            )
+            cookie_domains = ["https://intelligence.ai"] if intel_mode else ["https://gemini.google.com", "https://google.com", "https://accounts.google.com"]
+            raw_cookies = await context.cookies(cookie_domains)
             cookie_map: dict[str, str] = {}
             for c in raw_cookies:
                 name = c.get("name", "")
@@ -390,9 +391,11 @@ async def main() -> int:
         filtered = {
             k: v
             for k, v in captured_cookies.items()
-            if k in IMPORTANT_COOKIES or k.startswith("__Secure-") or k.startswith("__Host-")
+            if k in IMPORTANT_COOKIES or k.startswith("__Secure-") or k.startswith("__Host-") or k.lower() in ("session","token","design_arena_session")
         }
-
+        # also keep all cookies for intelligence.ai
+        if intel_mode:
+            filtered = captured_cookies
         payload = json.dumps(
             {
                 "updated_at": datetime.now(tz=UTC).isoformat(),
@@ -401,11 +404,18 @@ async def main() -> int:
             },
             ensure_ascii=False,
         )
-
-        ok_all = set_github_secret("GEMINI_COOKIES", payload)
-        set_github_secret("GEMINI_1PSID", filtered.get("__Secure-1PSID", ""))
-        if filtered.get("__Secure-1PSIDTS"):
-            set_github_secret("GEMINI_1PSIDTS", filtered["__Secure-1PSIDTS"])
+        # Save to appropriate secret
+        if intel_mode:
+            # Save as DESIGN_ARENA_SESSION for bridge
+            import urllib.parse
+            cookie_str = "; ".join(f"{k}={v}" for k,v in filtered.items())
+            ok_all = set_github_secret("DESIGN_ARENA_SESSION", cookie_str)
+            set_github_secret("INTELLIGENCE_COOKIES", payload)
+        else:
+            ok_all = set_github_secret("GEMINI_COOKIES", payload)
+            set_github_secret("GEMINI_1PSID", filtered.get("__Secure-1PSID", ""))
+            if filtered.get("__Secure-1PSIDTS"):
+                set_github_secret("GEMINI_1PSIDTS", filtered["__Secure-1PSIDTS"])
 
         state["authenticated"] = True
         await asyncio.sleep(3.0)  # Let phone UI receive authenticated=true banner

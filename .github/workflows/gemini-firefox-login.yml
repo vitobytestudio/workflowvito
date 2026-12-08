@@ -10,6 +10,11 @@ on:
         required: false
         default: "12"
         type: string
+      intelligence_url:
+        description: "رابط intelligence.ai المطلوب فتحه (اتركه فارغاً لـ Gemini)"
+        required: false
+        default: ""
+        type: string
       callback_url:
         description: "اختياري: رابط بوابة Cloudflare لإرجاع رابط شاشة Firefox مباشرة للواجهة"
         required: false
@@ -52,6 +57,7 @@ jobs:
       - name: Start Remote Firefox & Hand Over Control (تسليم القيادة)
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_PAT || secrets.AGENT_GH_PAT }}
+          INTELLIGENCE_URL: ${{ inputs.intelligence_url || github.event.client_payload.intelligence_url || '' }}
           LOGIN_TIMEOUT_MINUTES: ${{ github.event.client_payload.timeout_minutes || inputs.timeout_minutes || '12' }}
           GATEWAY_LOGIN_CALLBACK_URL: ${{ github.event.client_payload.callback_url || inputs.callback_url || '' }}
         run: |
