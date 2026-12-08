@@ -17,15 +17,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check layout
+        run: |
+          pwd
+          ls -la
+          ls -la design-arena-bridge/
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - working-directory: design-arena-bridge
+      - name: Install & Deploy
+        working-directory: design-arena-bridge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          node --version
-          npm --version
-          cat package.json
-          npm ci --verbose 2>&1 | tail -n 100
+          npm ci
           npx wrangler deploy
