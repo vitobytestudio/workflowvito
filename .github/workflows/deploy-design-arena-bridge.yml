@@ -27,4 +27,7 @@ jobs:
         working-directory: design-arena-bridge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy
+        run: npx wrangler deploy 2>&1 | tee /tmp/deploy.log; exit ${PIPESTATUS[0]}
+      - name: Save deploy log
+        if: failure()
+        run: cat /tmp/deploy.log 2>/dev/null | head -n 100; cat design-arena-bridge/wrangler.jsonc
