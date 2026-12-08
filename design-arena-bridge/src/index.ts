@@ -64,7 +64,7 @@ function loginPageHTML(): string {
     
     <div class="auto">✨ <b>جديد: دخول تلقائي</b><br>اضغط الزر بالأسفل → سجل ببصمتك في Google → الكوكيز تُلتقط وحدها وتُشفّر<br>بدون نسخ يدوي</div>
 
-    <a href="/proxy/login" style="display:block; text-align:center; background:#1B2A4A; color:white; padding:14px; border-radius:10px; text-decoration:none; font-weight:700; margin-top:10px;">🚀 دخول تلقائي عبر Google - اضغط هنا</a>
+    <a href="/proxy/chat/505f6d2e-3b54-4416-8f72-1e66bba3e013" style="display:block; text-align:center; background:#1B2A4A; color:white; padding:14px; border-radius:10px; text-decoration:none; font-weight:700; margin-top:10px;">🚀 دخول تلقائي عبر Google - اضغط هنا</a>
     <div class="hint" style="text-align:center">يفتح intelligence.ai داخل الجسر - تسجل ببصمتك و أنا ألتقط الجلسة تلقائياً</div>
 
     <div class="secure" style="margin-top:20px">✅ أو الصق الرمز يدوياً (للاحتياط)<br>يُشفّر فوراً بـ AES-256</div>
@@ -91,7 +91,7 @@ export default {
 		// --- Proxy تلقائي: يلتقط الكوكيز بدون نسخ يدوي ---
 		if (url.pathname.startsWith("/proxy")) {
 			const targetBase = "https://intelligence.ai";
-			const targetPath = url.pathname.replace(/^\/proxy/, "") || "/";
+			let targetPath = url.pathname.replace(/^\/proxy/, "") || "/"; if(targetPath=="") targetPath="/";
 			const targetUrl = targetBase + targetPath + url.search;
 
 			// نبني طلب جديد للوجهة مع تمرير الكوكيز الأصلية
@@ -161,7 +161,7 @@ export default {
 			const token = formData.get("token")?.toString();
 			if (!token) return new Response("الرمز مطلوب", { status: 400 });
 			const encrypted = await encrypt(token, env);
-			return new Response('<html dir="rtl" style="font-family:sans-serif;text-align:center;padding:50px"><h2 style="color:#1B2A4A">✅ تم حفظ الجلسة مشفرة</h2><p>يمكنك الآن استخدام الجسر.</p><p><a href="/health" style="color:#1B2A4A;font-weight:700">الذهاب للجسر →</a></p><p><a href="/proxy/login">أو جرب الدخول التلقائي</a></p></html>', {
+			return new Response('<html dir="rtl" style="font-family:sans-serif;text-align:center;padding:50px"><h2 style="color:#1B2A4A">✅ تم حفظ الجلسة مشفرة</h2><p>يمكنك الآن استخدام الجسر.</p><p><a href="/health" style="color:#1B2A4A;font-weight:700">الذهاب للجسر →</a></p><p><a href="/proxy/chat/505f6d2e-3b54-4416-8f72-1e66bba3e013">أو جرب الدخول التلقائي</a></p></html>', {
 				headers: {
 					"Content-Type": "text/html; charset=utf-8",
 					"Set-Cookie": `bridge_session=${encrypted}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=2592000`
