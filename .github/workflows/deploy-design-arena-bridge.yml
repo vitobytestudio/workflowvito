@@ -9,7 +9,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
 
 jobs:
   deploy:
@@ -24,18 +25,23 @@ jobs:
         working-directory: design-arena-bridge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          set -o pipefail
-          echo "=== npm install ==="
           npm install 2>&1 | tee /tmp/install.log
-          echo "npm exit: ${PIPESTATUS[0]}"
+          echo "---INSTALL_DONE---"
+          cat /tmp/install.log
           echo "=== wrangler deploy ==="
           npx wrangler deploy 2>&1 | tee /tmp/deploy.log
-          echo "wrangler exit: ${PIPESTATUS[0]}"
-      - name: Upload logs on failure
+      - name: Report deploy logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: deploy-logs
-          path: /tmp/*.log
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "Posting logs to commit comment..."
+          BODY=$(cat /tmp/install.log /tmp/deploy.log 2>/dev/null | tail -c 50000 | head -c 50000)
+          # escape for JSON via gh api -f
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -f body="**Deploy failed logs:**
+\`\`\`
+$BODY
+\`\`\`" || echo "comment failed"
+          echo "---BODY---"
+          echo "$BODY"
