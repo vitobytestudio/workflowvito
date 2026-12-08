@@ -1,0 +1,15 @@
+name: Test Browse
+on: workflow_dispatch
+permissions: { contents: read, issues: write }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Testing real browser browse..."
+          RESP=$(curl -s -X POST https://design-arena-bridge.vitobytestudio.workers.dev/bridge/browse -H "Content-Type: application/json" -d '{"prompt":"السلام عليكم","chatId":"8c1139a9-a0a5-42b0-b471-bd56202ca3e4"}')
+          echo "$RESP" | head -c 5000 > /tmp/resp.txt
+          cat /tmp/resp.txt
+          gh issue create --title "Browse test $(date +%s)" --body-file /tmp/resp.txt 2>&1 | head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
