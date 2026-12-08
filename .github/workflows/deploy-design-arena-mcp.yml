@@ -19,16 +19,17 @@ jobs:
       - name: Install
         working-directory: design-arena-mcp-template
         run: npm install --legacy-peer-deps
-      - name: Check types
+      - name: Check
         working-directory: design-arena-mcp-template
         run: npx tsc --noEmit
-      - name: Deploy to Cloudflare
-        if: ${{ secrets.CF_API_TOKEN != '' || secrets.CLOUDFLARE_API_TOKEN != '' }}
+      - name: Deploy
         working-directory: design-arena-mcp-template
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy
-      - name: Dry run (no token)
-        if: ${{ secrets.CF_API_TOKEN == '' && secrets.CLOUDFLARE_API_TOKEN == '' }}
-        working-directory: design-arena-mcp-template
-        run: npx wrangler deploy --dry-run 2>&1 | tail -n 20
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "No token - dry run only"
+            npx wrangler deploy --dry-run 2>&1 | tail -n 20
+          else
+            npx wrangler deploy
+          fi
