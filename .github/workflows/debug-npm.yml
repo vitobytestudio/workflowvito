@@ -1,0 +1,14 @@
+name: Debug NPM
+on: workflow_dispatch
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - working-directory: design-arena-mcp-template
+        run: |
+          cat package.json | head -n 20
+          npm install --legacy-peer-deps --verbose 2>&1 | tail -n 100
+          echo "EXIT:$?"
