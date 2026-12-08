@@ -237,6 +237,21 @@ export default {
 		if (request.method === "OPTIONS") {
 			return new Response(null, { headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization, Cookie" } });
 		}
+		// Fallback: proxy all other assets (/_next, /static, /assets, etc) to intelligence.ai so page completes
+		if (!url.pathname.startsWith("/bridge") && !url.pathname.startsWith("/login") && !url.pathname.startsWith("/health") && !url.pathname.startsWith("/auth")) {
+			const targetBase = "https://intelligence.ai";
+			const targetUrl = targetBase + url.pathname + url.search;
+			const headers = new Headers(request.headers);
+			headers.delete("host");
+			const upstream = await fetch(new Request(targetUrl, { method: request.method, headers, body: request.method !== "GET" && request.method !== "HEAD" ? await request.arrayBuffer() : undefined }));
+			const respHeaders = new Headers(upstream.headers);
+			let sc: string[] = [];
+			try { sc = (upstream.headers as any).getSetCookie?.() || []; } catch {}
+			if (sc.length===0) { const s=upstream.headers.get("set-cookie"); if(s) sc=[s]; }
+			if (sc.length>0) { try { const enc=await encrypt(sc.join("; "), env); respHeaders.append("Set-Cookie", `bridge_session=${enc}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=2592000`); } catch {} }
+			respHeaders.delete("content-security-policy"); respHeaders.delete("x-frame-options");
+			return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
+		}
 		return Response.json({ error: "route not found", try: "/login أو /proxy/login" }, { status: 404 });
 	}
 } satisfies ExportedHandler<Env>;
