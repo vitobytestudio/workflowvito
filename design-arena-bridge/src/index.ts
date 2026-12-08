@@ -2,6 +2,8 @@ export interface Env {
 	DESIGN_ARENA_API_URL: string;
 	DESIGN_ARENA_API_KEY?: string;
 	DESIGN_ARENA_SESSION?: string;
+	DA_SESSION_UID?: string;
+	HOST_DA_SESSION?: string;
 	ENCRYPTION_KEY: string;
 	BRIDGE_MODE: string;
 }
@@ -213,6 +215,13 @@ export default {
 				}
 			}
 			// If sessionToken is JSON export from Cookie Editor, convert to Cookie header
+			// Combine two separate Cloudflare Secrets if provided
+			if (env.DA_SESSION_UID || env.HOST_DA_SESSION) {
+				const parts=[];
+				if (env.HOST_DA_SESSION) parts.push(`__Host-da_session=${env.HOST_DA_SESSION}`);
+				if (env.DA_SESSION_UID) parts.push(`da-session-uid=${env.DA_SESSION_UID}`);
+				if (parts.length) sessionToken = parts.join("; ") + (sessionToken ? "; "+sessionToken : "");
+			}
 			let sessionCookie = sessionToken;
 			if (sessionToken) {
 				const t=sessionToken.trim();
