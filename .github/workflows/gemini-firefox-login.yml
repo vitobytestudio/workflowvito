@@ -98,7 +98,7 @@ jobs:
           export TUNNEL_PUBLIC_URL="$TUNNEL_URL"
 
           # 4. تشغيل Firefox وتسليم القيادة للمستخدم وحفظ الكوكيز تلقائياً فور الدخول
-          python3 .github/agent/firefox_remote_login.py
+          python3 .github/agent/firefox_remote_login.py 2>&1 | tee /tmp/firefox.log; echo "exit:$?" > /tmp/firefox_exit
 
           # 5. تدمير النفق وإغلاق كل العمليات فوراً بعد الحفظ
           pkill -f cloudflared || true
@@ -115,7 +115,7 @@ jobs:
           cat /tmp/x11vnc.log 2>/dev/null | head -n 30
           cat /tmp/cloudflared.log 2>/dev/null | head -n 50
           cat /tmp/fluxbox.log 2>/dev/null | head -n 20
-          LOG=$(cat /tmp/xvfb.log /tmp/x11vnc.log /tmp/cloudflared.log 2>/dev/null | tail -n 80 | head -c 8000)
+          LOG=$(cat /tmp/firefox.log /tmp/cloudflared.log /tmp/xvfb.log 2>/dev/null | tail -n 100 | head -c 8000)
           printf "%s" "$LOG" > /tmp/fail.txt
           gh issue create --title "Firefox failed $GITHUB_RUN_ID" --body-file /tmp/fail.txt 2>&1 | head
 
