@@ -3,12 +3,20 @@
 	"name": "design-arena-bridge",
 	"main": "src/index.ts",
 	"compatibility_date": "2024-09-23",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
 	"account_id": "c963e813a0e1a05274746e27c054d782",
 	"vars": {
 		"DESIGN_ARENA_API_URL": "https://intelligence.ai/api",
 		"BRIDGE_MODE": "proxy",
-		"ENCRYPTION_KEY": "CCzvt3x/+iqnZ2iLnUJyg4tivrCRZ46nra7gT9LzSCo="
+		"ENCRYPTION_KEY": "CCzvt3x/+iqnZ2iLnUJyg4tivrCRZ46nra7gT9LzSCo=",
+		"BROWSER_MODE": "real"
 	},
-	"observability": { "enabled": true }
+	"observability": {
+		"enabled": true
+	},
+	"browser": {
+		"binding": "BROWSER"
+	}
 }

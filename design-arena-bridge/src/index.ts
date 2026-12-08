@@ -1,4 +1,5 @@
 export interface Env {
+	BROWSER?: any;
 	DESIGN_ARENA_API_URL: string;
 	DESIGN_ARENA_API_KEY?: string;
 	DESIGN_ARENA_SESSION?: string;
@@ -282,6 +283,34 @@ export default {
 				return Response.json({ error: "كل المسارات فشلت", hint: "تحقق من DESIGN_ARENA_API_URL" }, { status: 502 });
 			} catch (e) {
 				return Response.json({ error: "فشل الجسر", details: String(e) }, { status: 500 });
+			}
+		}
+
+		// Real browser with hands and eyes (Cloudflare Browser Rendering) - no GitHub
+		if (url.pathname === "/bridge/browse" && request.method === "POST") {
+			if (!env.BROWSER) return Response.json({ error: "Browser not enabled - add binding BROWSER in wrangler.jsonc" }, { status: 500 });
+			try {
+				const { prompt, chatId } = await request.json() as any;
+				const targetChat = chatId || "8c1139a9-a0a5-42b0-b471-bd56202ca3e4";
+				const puppeteer = await import("@cloudflare/puppeteer");
+				const browser = await puppeteer.launch(env.BROWSER);
+				const page = await browser.newPage();
+				// Set cookies from secrets
+				const cookies: any[] = [];
+				if (env.HOST_DA_SESSION) cookies.push({ name: "__Host-da_session", value: env.HOST_DA_SESSION, domain: "intelligence.ai" });
+				if (env.DA_SESSION_UID) cookies.push({ name: "da-session-uid", value: env.DA_SESSION_UID, domain: "intelligence.ai" });
+				if (cookies.length) await page.setCookie(...cookies);
+				await page.goto(`https://intelligence.ai/chat/${targetChat}`, { waitUntil: "networkidle0" });
+				// Wait for input
+				await page.waitForSelector("textarea, input[type=text], [contenteditable=true]", { timeout: 10000 });
+				await page.type("textarea, input[type=text], [contenteditable=true]", prompt || "السلام عليكم");
+				await page.keyboard.press("Enter");
+				await page.waitForTimeout(3000);
+				const content = await page.content();
+				await browser.close();
+				return Response.json({ status: "browsed", message: "أرسلت بأيدي وأعين حقيقية", preview: content.slice(0, 2000) });
+			} catch (e) {
+				return Response.json({ error: "browser failed", details: String(e) }, { status: 500 });
 			}
 		}
 
