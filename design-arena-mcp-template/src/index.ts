@@ -66,7 +66,7 @@ function landing(origin: string, has: boolean, token: string | null) {
 <div class="card"><h3>🔌 ربط Claude</h3><code>${mcpUrl}</code><p class="muted">مع <code>Authorization: Bearer TOKEN</code> أو <code>?token=</code></p></div>
 <div class="card"><h3>🛠️ الأدوات (5)</h3><ul><li>chat</li><li>generate_image (خيارين → الأفضل)</li><li>generate_video (خيارين → الأفضل)</li><li>generate_voice</li><li>create_website</li></ul></div></body></html>`;
 }
-export default { // trigger deploy
+export default { // trigger deploy 2
 
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
