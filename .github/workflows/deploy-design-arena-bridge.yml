@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   deploy:
@@ -28,21 +27,4 @@ jobs:
         working-directory: design-arena-bridge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          npx wrangler deploy 2>&1 | tee /tmp/deploy.log
-          cat /tmp/deploy.log
-      - name: Share deploy URL
-        if: success()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          URL=$(grep -oE 'https://[a-z0-9.-]*design-arena-bridge[^ ]*workers\.dev[^ ]*' /tmp/deploy.log | head -n1)
-          echo "Deployed URL: $URL"
-          echo "$URL" > /tmp/url.txt
-          # also get via wrangler
-          npx wrangler deployments list 2>&1 | head -n 20 | tee /tmp/deploys.txt
-          cat /tmp/deploys.txt
-          BODY="✅ Design Arena Bridge deployed!\n\nURL: $URL\n\nFull log:\n$(cat /tmp/deploy.log | tail -n 30)"
-          echo "$BODY" > /tmp/body.txt
-          cat /tmp/body.txt
-          gh issue create --title "✅ Bridge LIVE: $URL" --body-file /tmp/body.txt 2>&1 | head -n 20
+        run: npx wrangler deploy
