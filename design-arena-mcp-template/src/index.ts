@@ -1,11 +1,10 @@
 /**
  * Design Arena MCP - لكل شخص بشكل طبيعي
- * بدون KV - رمز مشفر stateless (يعمل كـ open source بدون إعداد)
- * تسجيل دخول مرة واحدة → رابط شخصي يبقى متصلاً
+ * يدخل و حسب - تسجيل دخول مرة واحدة → رابط شخصي يبقى متصلاً
  */
 export interface Env {
   DESIGN_ARENA_SESSION?: string; DA_SESSION_UID?: string; HOST_DA_SESSION?: string;
-  ENCRYPTION_KEY?: string; MCP_SERVER_NAME?: string; MCP_SERVER_VERSION?: string;
+  MCP_SERVER_NAME?: string; MCP_SERVER_VERSION?: string;
 }
 const CHAT_DEFAULT = "8c1139a9-a0a5-42b0-b471-bd56202ca3e4";
 const API_BASE = "https://intelligence.ai";
@@ -59,37 +58,48 @@ async function handleMcpRpc(b: any, s: string, env: Env) {
 }
 function landing(origin: string, has: boolean, token: string | null) {
   const mcpUrl = token ? `${origin}/mcp?token=${token}` : `${origin}/mcp`;
-  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:860px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;line-height:1.7}a{color:#60a5fa}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr;text-align:left}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:700}.ok{color:#22c55e}.muted{color:#999}</style></head><body>
-<h1>🎨 Design Arena MCP</h1><p class="muted">لكل شخص بشكل طبيعي - تسجيل دخول مرة واحدة ويبقى متصلاً</p>
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:860px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;line-height:1.7}a{color:#60a5fa}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr;text-align:left}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700}.ok{color:#22c55e}.muted{color:#999}</style></head><body>
+<h1>🎨 Design Arena MCP</h1><p class="muted">يدخل و حسب - تسجيل دخول مرة واحدة ويبقى متصلاً</p>
 <div class="card"><strong>الحالة:</strong> <span class="${has ? "ok" : ""}">${has ? "✅ متصل" : "⚠️ غير متصل - سجّل الدخول"}</span></div>
-<div class="card"><h3>🔑 تسجيل دخول طبيعي</h3><p>سجّل في intelligence.ai بشكل طبيعي، ثم احفظ جلستك بضغطة واحدة.</p><a class="btn" href="${origin}/auth/login">تسجيل الدخول →</a></div>
-<div class="card"><h3>🔌 ربط Claude</h3><code>${mcpUrl}</code><p class="muted">مع <code>Authorization: Bearer TOKEN</code> أو <code>?token=</code></p></div>
+<div class="card"><h3>🔑 تسجيل دخول</h3><p>ادخل بحسابك في intelligence.ai - مثل أي موقع عادي.</p><a class="btn" href="${origin}/auth/login">دخول →</a></div>
+<div class="card"><h3>🔌 Claude</h3><code>${mcpUrl}</code></div>
 <div class="card"><h3>🛠️ الأدوات (5)</h3><ul><li>chat</li><li>generate_image (خيارين → الأفضل)</li><li>generate_video (خيارين → الأفضل)</li><li>generate_voice</li><li>create_website</li></ul></div></body></html>`;
 }
-export default { // trigger deploy 2
-
+export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (url.pathname === "/health") { const s = await getUserSession(req, env); return new Response(JSON.stringify({ status: "ok", authenticated: !!s, tools: TOOLS.length }), { headers: { "Content-Type": "application/json", ...cors } }); }
     if (url.pathname === "/auth/login") {
-      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تسجيل الدخول</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700}.muted{color:#999}</style></head><body>
-<h2>🔑 تسجيل دخول طبيعي</h2>
-<div class="card"><p>1. افتح intelligence.ai وسجّل الدخول:</p><a class="btn" href="https://intelligence.ai" target="_blank">فتح intelligence.ai →</a></div>
-<div class="card"><p>2. وأنت داخل intelligence.ai، اسحب هذا الزر لشريط العلامات واضغطه:</p><a class="btn" href="javascript:(()=>{fetch('${url.origin}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.token){prompt('✅ رابط MCP الشخصي - انسخه لـ Claude:',d.mcp_url)}else alert(d.error)}).catch(e=>alert(e))})()">📌 حفظ MCP</a><p class="muted">بضغطة واحدة نحفظ جلستك كرابط شخصي - بدون نسخ كوكيز يدوياً.</p></div>
-<div class="card"><p>3. بعد الحفظ ستحصل على رابط مثل:</p><code>${url.origin}/mcp?token=...</code><p class="muted">ضعه في Claude → MCP Settings → يبقى متصلاً 100%.</p></div>
+      const host = url.origin;
+      const js = `javascript:fetch('${host}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.mcp_url){location.href=d.mcp_url.replace('/mcp?','/done?');}else alert(d.error||'خطأ')}).catch(e=>alert(e))`;
+      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دخول</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:800;font-size:18px}.muted{color:#999}.big{font-size:20px}</style></head><body>
+<h2 class="big">🔑 دخول</h2>
+<div class="card"><p><b>1.</b> سجّل دخولك في intelligence.ai:</p><a class="btn" href="https://intelligence.ai" target="_blank">فتح intelligence.ai →</a><p class="muted">سجّل كالمعتاد ثم ارجع هنا</p></div>
+<div class="card"><p><b>2.</b> أنت الآن داخل intelligence.ai؟ اضغط هنا:</p><a class="btn" href="${js}">✅ أنا داخل - احفظ جلستي</a><p class="muted">ضغطة واحدة فقط - نعطيك رابطك الشخصي و حسب</p></div>
+<p class="muted">بعد الحفظ تُحوّل تلقائياً لصفحة رابطك - تنسخه لـ Claude وخلاص.</p>
 </body></html>`;
+      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+    }
+    if (url.pathname === "/done") {
+      const token = url.searchParams.get("token") || "";
+      const mcpUrl = token ? `${url.origin}/mcp?token=${token}` : `${url.origin}/mcp`;
+      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.ok{color:#22c55e}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr}</style></head><body><div class="card"><h2 class="ok">✅ تم - أنت داخل</h2><p>انسخ رابط Claude:</p><code>${mcpUrl}</code><p>ضعه في Claude → Settings → Connectors → Add MCP</p><a href="/" style="color:#60a5fa">العودة للرئيسية</a></div></body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
     }
     if (url.pathname === "/auth/capture" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
       const cookie: string = b.cookie || b.session || "";
-      if (!cookie || (!cookie.includes("da") && !cookie.includes("session"))) return new Response(JSON.stringify({ error: "لم نلتقط الجلسة - تأكد أنك داخل intelligence.ai بعد تسجيل الدخول" }), { status: 400, headers: { "Content-Type": "application/json", ...cors } });
+      if (!cookie || (!cookie.includes("da") && !cookie.includes("session"))) return new Response(JSON.stringify({ error: "تأكد أنك داخل intelligence.ai بعد تسجيل الدخول" }), { status: 400, headers: { "Content-Type": "application/json", ...cors } });
       const token = b64e(cookie);
       const mcp_url = `${url.origin}/mcp?token=${token}`;
-      // نضبط كوكي mcp_token أيضاً للتجربة المباشرة
-      return new Response(JSON.stringify({ ok: true, token, mcp_url }), { headers: { "Content-Type": "application/json", "Set-Cookie": `mcp_token=${token}; Path=/; Max-Age=${60 * 60 * 24 * 90}; SameSite=Lax`, ...cors } });
+      const doneUrl = `${url.origin}/done?token=${token}`;
+      // إرجاع redirect للصفحة
+      if (req.headers.get("Accept")?.includes("text/html") || b.redirect !== false) {
+        return Response.redirect(doneUrl, 302);
+      }
+      return new Response(JSON.stringify({ ok: true, token, mcp_url, done_url: doneUrl }), { headers: { "Content-Type": "application/json", "Set-Cookie": `mcp_token=${token}; Path=/; Max-Age=${60*60*24*90}; SameSite=Lax`, ...cors } });
     }
     if (url.pathname === "/" && req.method === "GET") { const s = await getUserSession(req, env); const t = extractToken(req); return new Response(landing(url.origin, !!s, t), { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } }); }
     if (url.pathname === "/mcp" && req.method === "POST") {
