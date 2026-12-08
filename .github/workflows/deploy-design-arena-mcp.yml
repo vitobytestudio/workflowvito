@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   deploy:
@@ -21,17 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - working-directory: design-arena-mcp-template
-        run: |
-          node --version
-          npm --version
-          cat package.json | head -n 20
-          npm install --legacy-peer-deps 2>&1 | tail -n 50
-          npx wrangler deploy 2>&1 | tail -n 50
-      - if: failure()
-        run: |
-          echo "Deploy failed"
-          cat design-arena-mcp-template/package.json | head -n 30 > /tmp/fail.txt
-          gh issue create --title "MCP deploy failed" --body-file /tmp/fail.txt 2>&1 | head
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        working-directory: .
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npm install --legacy-peer-deps
+          npx wrangler deploy
