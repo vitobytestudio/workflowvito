@@ -253,9 +253,33 @@ export default {
 				const headers: Record<string, string> = { "Content-Type": "application/json" };
 				if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
 				if (session) headers["Cookie"] = session;
-				const upstream = await fetch(`${env.DESIGN_ARENA_API_URL}/chat`, { method: "POST", headers, body: JSON.stringify(body) });
-				const data = await upstream.text();
-				return new Response(data, { status: upstream.status, headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json", "Access-Control-Allow-Origin": "*" } });
+				// Try multiple API endpoints automatically (intelligence.ai API is not documented)
+				const chatId = body.chatId || body.chat_id || "8c1139a9-a0a5-42b0-b471-bd56202ca3e4";
+				const candidates = [
+					`${env.DESIGN_ARENA_API_URL}/chat`,
+					`https://intelligence.ai/api/chat`,
+					`https://intelligence.ai/api/send`,
+					`https://intelligence.ai/api/message`,
+					`https://intelligence.ai/api/chat/${chatId}`,
+					`https://intelligence.ai/api/v1/chat`,
+					`https://intelligence.ai/v1/chat/completions`,
+					`https://intelligence.ai/chat/${chatId}/send`,
+				];
+				let lastResp: Response | null = null;
+				let lastText = "";
+				for (const ep of candidates) {
+					try {
+						const r = await fetch(ep, { method: "POST", headers, body: JSON.stringify(body) });
+						const t = await r.text();
+						if (r.ok && t && !t.includes("error") && t.length > 10) {
+							return new Response(t, { status: r.status, headers: { "Content-Type": r.headers.get("Content-Type") || "application/json", "Access-Control-Allow-Origin": "*" } });
+						}
+						lastResp = r; lastText = t;
+					} catch {}
+				}
+				// Return last attempt for debugging
+				if (lastResp) return new Response(lastText || "no response", { status: lastResp.status, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+				return Response.json({ error: "كل المسارات فشلت", hint: "تحقق من DESIGN_ARENA_API_URL" }, { status: 502 });
 			} catch (e) {
 				return Response.json({ error: "فشل الجسر", details: String(e) }, { status: 500 });
 			}
