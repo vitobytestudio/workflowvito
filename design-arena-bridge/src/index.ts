@@ -212,8 +212,23 @@ export default {
 					try { sessionToken = await decrypt(match[1], env); } catch {}
 				}
 			}
-			const apiKey = env.DESIGN_ARENA_API_KEY || sessionToken;
-			const session = env.DESIGN_ARENA_SESSION || sessionToken;
+			// If sessionToken is JSON export from Cookie Editor, convert to Cookie header
+			let sessionCookie = sessionToken;
+			if (sessionToken) {
+				const t=sessionToken.trim();
+				if (t.startsWith("[") || t.startsWith("{")) {
+					try {
+						const j=JSON.parse(t);
+						if (Array.isArray(j)) {
+							sessionCookie=j.map((c:any)=>`${c.name}=${c.value}`).join("; ");
+						} else if (j.cookies && Array.isArray(j.cookies)) {
+							sessionCookie=j.cookies.map((c:any)=>`${c.name}=${c.value}`).join("; ");
+						}
+					} catch {}
+				}
+			}
+			const apiKey = env.DESIGN_ARENA_API_KEY || sessionCookie;
+			const session = env.DESIGN_ARENA_SESSION || sessionCookie;
 
 			if (!apiKey && !session) {
 				return Response.json(
