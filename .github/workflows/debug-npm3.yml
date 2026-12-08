@@ -1,0 +1,17 @@
+name: Debug NPM3
+on: workflow_dispatch
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - working-directory: design-arena-mcp-template
+        run: |
+          pwd
+          ls -la
+          cat package.json
+          cat package-lock.json | head -n 20
+          npm install --legacy-peer-deps 2>&1 | tail -n 20
+          echo "done"
