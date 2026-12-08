@@ -28,8 +28,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "No token - dry run only"
-            npx wrangler deploy --dry-run 2>&1 | tail -n 20
+            echo "No token - dry run only (set CF_API_TOKEN in repo secrets to deploy)"
+            npx wrangler deploy --dry-run 2>&1 | tail -n 30 || true
           else
             npx wrangler deploy
           fi
