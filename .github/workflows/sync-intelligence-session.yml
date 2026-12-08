@@ -1,0 +1,26 @@
+name: Sync Intelligence Session to Cloudflare
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: design-arena-bridge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          SESSION_VAL: ${{ secrets.DESIGN_ARENA_SESSION }}
+        run: |
+          npm install
+          if [ -z "$SESSION_VAL" ]; then echo "No DESIGN_ARENA_SESSION secret found"; exit 1; fi
+          printf "%s" "$SESSION_VAL" | npx wrangler secret put DESIGN_ARENA_SESSION
+          echo "✅ Synced to Cloudflare - Worker can now connect alone (GitHub never shows raw value)"
