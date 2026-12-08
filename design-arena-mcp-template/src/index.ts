@@ -71,16 +71,48 @@ export default {
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (url.pathname === "/health") { const s = await getUserSession(req, env); return new Response(JSON.stringify({ status: "ok", authenticated: !!s, tools: TOOLS.length }), { headers: { "Content-Type": "application/json", ...cors } }); }
-    if (url.pathname === "/auth/login") {
+if (url.pathname === "/auth/login") {
       const host = url.origin;
-      const bookmarkJs = `javascript:fetch('${host}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.mcp_url){prompt('✅ رابطك الشخصي - انسخه لـ Claude:',d.mcp_url);}else alert(d.error||'لم نلتقط الجلسة - تأكد أنك داخل intelligence.ai بعد تسجيل الدخول')}).catch(e=>alert('خطأ: '+e))`;
-      const consoleCode = `fetch('${host}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.mcp_url){prompt('✅ رابطك:',d.mcp_url)}else alert(d.error)}).catch(e=>alert(e))`;
-      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دخول - خطوتان فقط</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5;line-height:1.8}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:800;font-size:18px;cursor:pointer}.muted{color:#999}.big{font-size:22px}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr;text-align:left;word-break:break-all;font-size:13px}</style></head><body>
-<h2 class="big">🔑 دخول - خطوتان فقط</h2>
-<div class="card" style="border-color:#22c55e"><p><b>1.</b> افتح intelligence.ai وسجّل دخولك (Google / Email):</p><a class="btn" href="https://intelligence.ai" target="_blank">فتح intelligence.ai →</a></div>
-<div class="card" style="border-color:#60a5fa"><p><b>2.</b> وأنت <b>داخل intelligence.ai</b> بعد تسجيل الدخول:</p><p>افتح Console بالضغط <b>F12</b> → تبويب <b>Console</b> → الصق هذا السطر واضغط Enter:</p><code id="code">${consoleCode}</code><button class="btn" style="margin-top:10px;font-size:14px;padding:8px 14px" onclick="navigator.clipboard.writeText(document.getElementById('code').textContent);this.textContent='✅ نُسخ!'">نسخ السطر</button><p class="muted" style="margin-top:12px">سيظهر لك فوراً <b>رابطك الشخصي</b> في نافذة - انسخه لـ Claude وخلاص.</p><hr style="border-color:#2a2a2a;margin:14px 0"><p class="muted">أو اسحب هذا الزر لشريط العلامات مرة واحدة واضغطه وأنت داخل intelligence.ai:</p><a class="btn" href="${bookmarkJs}" style="font-size:14px;padding:8px 14px">📌 حفظ MCP</a></div>
+      const jsCode = `fetch('${host}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.mcp_url){location.href=d.done_url||d.mcp_url.replace('/mcp?','/done?')}else alert(d.error||'خطأ')}).catch(e=>alert(e))`;
+      const bookmarkHref = `javascript:${jsCode}`;
+      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دخول</title><style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5;line-height:1.8}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:20px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:14px 22px;border-radius:12px;text-decoration:none;font-weight:800;font-size:17px;cursor:pointer}.muted{color:#999}code{background:#1a1a1a;padding:14px;display:block;border-radius:10px;overflow:auto;direction:ltr;text-align:left;word-break:break-all}</style>
+<script>function copyCode(){const t=document.getElementById('code').textContent;navigator.clipboard.writeText(t).then(()=>{const b=document.getElementById('copyBtn');b.textContent='✅ نُسخ - الصقه في Console داخل intelligence.ai';setTimeout(()=>b.textContent='نسخ السطر',2000)})}</script>
+</head><body>
+<h2>🔑 دخول - تسجيل ثم يعود تلقائياً</h2>
+<div class="card" style="border-color:#22c55e;background:#0f1a0f"><p><b>الطريقة السريعة:</b> أدخل حساب intelligence.ai هنا - نُسجلك ونُرجعك تلقائياً:</p><form method="POST" action="/auth/login" style="display:flex;flex-direction:column;gap:10px"><input name="email" type="email" placeholder="البريد الإلكتروني" required style="padding:12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff"><input name="password" type="password" placeholder="كلمة السر" required style="padding:12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff"><button class="btn" type="submit">دخول و حفظ تلقائياً →</button></form><p class="muted">نُسجلك عبر الخادم ونعطيك رابطك - بدون Console.</p></div>
+<div class="card"><p class="muted">أو سجّل مباشرة في intelligence.ai:</p>
+<div class="card" style="border-color:#22c55e"><p><b>1.</b> سجّل دخولك في intelligence.ai:</p><a class="btn" href="https://intelligence.ai" target="_blank">فتح intelligence.ai →</a><p class="muted">سجّل بحسابك (Google / Email) كالمعتاد</p></div>
+<div class="card" style="border-color:#60a5fa"><p><b>2.</b> وأنت داخل <b>intelligence.ai</b>، اضغط <b>F12</b> → <b>Console</b> → الصق هذا السطر:</p><code id="code">${jsCode}</code><button id="copyBtn" class="btn" style="font-size:14px;padding:8px 14px;margin-top:10px" onclick="copyCode()">نسخ السطر</button><p class="muted">سيعود بك تلقائياً لصفحة رابطك الشخصي - انسخه لـ Claude وخلاص.</p></div>
+<div class="card"><p class="muted">طريقة بديلة (مرة واحدة): اسحب هذا الزر لشريط العلامات واضغطه وأنت داخل intelligence.ai:</p><a class="btn" href="${bookmarkHref}" style="font-size:14px;padding:8px 14px">📌 حفظ MCP</a></div>
 </body></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+    }
+    if (url.pathname === "/auth/login" && req.method === "POST") {
+      // تسجيل دخول مباشر عبر الخادم - يعود تلقائياً
+      const fd = await req.formData();
+      const email = (fd.get("email") as string || "").trim();
+      const password = (fd.get("password") as string || "").trim();
+      if (!email || !password) return new Response("أدخل البريد وكلمة السر", { status: 400, headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+      // نجرب تسجيل الدخول عبر intelligence.ai مباشرة ونلتقط Set-Cookie
+      const loginEndpoints = [`${API_BASE}/api/auth/login`, `${API_BASE}/api/login`, `${API_BASE}/auth/login`, `${API_BASE}/api/signin`];
+      let captured = "";
+      for (const ep of loginEndpoints) {
+        try {
+          const r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), redirect: "manual" });
+          const setCookie = r.headers.get("set-cookie") || r.headers.get("Set-Cookie") || "";
+          if (setCookie && (setCookie.includes("da") || setCookie.includes("session"))) captured = setCookie;
+          // أيضاً جرّب قراءة body إذا أعاد توكن
+          try { const j:any = await r.clone().json(); if (j.token) captured = `da_token=${j.token}`; if (j.session) captured = j.session; } catch {}
+          if (captured) break;
+        } catch {}
+      }
+      if (!captured) {
+        // إذا فشل الـ API المباشر، نطلب الطريقة البديلة (Console) كـ fallback
+        const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>جرب الطريقة البديلة</title><style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}</style></head><body><h3>⚠️ تسجيل مباشر غير متاح حالياً</h3><p>استخدم الطريقة البديلة (F12 → Console) لمرة واحدة فقط - بعدها يعود تلقائياً.</p><a href="/auth/login" style="color:#60a5fa">العودة</a></body></html>`;
+        return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+      }
+      const token = b64e(captured);
+      return Response.redirect(`${url.origin}/done?token=${token}`, 302);
     }
     if (url.pathname === "/done") {
       const token = url.searchParams.get("token") || "";
