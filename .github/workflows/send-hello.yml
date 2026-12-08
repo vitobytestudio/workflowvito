@@ -1,0 +1,16 @@
+name: Send Hello to Agent
+on: workflow_dispatch
+permissions: { contents: read, issues: write }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Sending السلام عليكم to intelligence.ai via bridge..."
+          RESP=$(curl -s -X POST https://design-arena-bridge.vitobytestudio.workers.dev/bridge/chat -H "Content-Type: application/json" -d '{"prompt":"السلام عليكم"}')
+          echo "Response:"
+          echo "$RESP" | head -c 4000
+          echo "$RESP" > /tmp/resp.txt
+          gh issue create --title "Agent replied to السلام عليكم" --body-file /tmp/resp.txt 2>&1 | head
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
