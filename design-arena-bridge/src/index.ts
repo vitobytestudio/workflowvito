@@ -101,33 +101,42 @@ export default {
 			// نحتاج نحتفظ بكوكيز الجسر نفسها
 			const bridgeCookie = request.headers.get("Cookie") || "";
 
-			const proxyReq = new Request(targetUrl, {
-				method: request.method,
-				headers,
-				body: request.method !== "GET" && request.method !== "HEAD" ? await request.arrayBuffer() : undefined,
-				redirect: "manual"
-			});
-
-			const upstream = await fetch(proxyReq);
+			let upstream: Response | null = null;
+			let currentUrl = targetUrl;
+			let method = request.method;
+			let body: ArrayBuffer | undefined = request.method !== "GET" && request.method !== "HEAD" ? await request.arrayBuffer() : undefined;
+			for (let i=0; i<5; i++) {
+				const proxyReq = new Request(currentUrl, { method, headers, body, redirect: "manual" });
+				upstream = await fetch(proxyReq);
+				// capture cookies each hop
+				let sc: string[] = [];
+				try { sc = (upstream.headers as any).getSetCookie?.() || []; } catch {}
+				if (sc.length===0) { const s=upstream.headers.get("set-cookie"); if(s) sc=[s]; }
+				if (sc.length>0) {
+					try { const enc=await encrypt(sc.join("; "), env); headers.set("Cookie", (headers.get("Cookie")? headers.get("Cookie")+"; ":"")+`bridge_session=${enc}`); } catch {}
+				}
+				const loc = upstream.headers.get("Location");
+				if (loc && upstream.status>=300 && upstream.status<400) {
+					if (loc.startsWith(targetBase)) currentUrl = loc;
+					else if (loc.startsWith("/")) currentUrl = targetBase + loc;
+					else if (loc.startsWith("http")) { // external like accounts.google.com - redirect client there directly
+						const rh=new Headers(upstream.headers);
+						rh.set("Location", loc);
+						return new Response(null, {status: 302, headers: rh});
+					} else currentUrl = loc;
+					method="GET"; body=undefined; continue;
+				}
+				break;
+			}
+			if (!upstream) return new Response("proxy error", {status:502});
 			const respHeaders = new Headers(upstream.headers);
 
-			// التقاط Set-Cookie تلقائياً وتشفيره
-			// wrangler يدعم getSetCookie()
+			// التقاط نهائي إن بقي
 			let setCookies: string[] = [];
 			try { setCookies = (upstream.headers as any).getSetCookie?.() || []; } catch {}
-			if (setCookies.length === 0) {
-				const single = upstream.headers.get("set-cookie");
-				if (single) setCookies = [single];
-			}
-
-			if (setCookies.length > 0) {
-				// نجمع كل الكوكيز في نص واحد ونشفره
-				const combined = setCookies.join("; ");
-				try {
-					const encrypted = await encrypt(combined, env);
-					// نحفظ كوكيز الجسر المشفرة + نمرر أيضاً كوكيز المنبع للعميل
-					respHeaders.append("Set-Cookie", `bridge_session=${encrypted}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=2592000`);
-				} catch {}
+			if (setCookies.length===0) { const s=upstream.headers.get("set-cookie"); if(s) setCookies=[s]; }
+			if (setCookies.length>0) {
+				try { const enc=await encrypt(setCookies.join("; "), env); respHeaders.append("Set-Cookie", `bridge_session=${enc}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=2592000`); } catch {}
 			}
 
 			// إصلاح إعادة التوجيه لتبقى داخل /proxy
