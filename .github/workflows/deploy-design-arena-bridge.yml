@@ -24,7 +24,18 @@ jobs:
         working-directory: design-arena-bridge
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          rm -f package-lock.json
-          npm install
-          npx wrangler deploy
+          set -o pipefail
+          echo "=== npm install ==="
+          npm install 2>&1 | tee /tmp/install.log
+          echo "npm exit: ${PIPESTATUS[0]}"
+          echo "=== wrangler deploy ==="
+          npx wrangler deploy 2>&1 | tee /tmp/deploy.log
+          echo "wrangler exit: ${PIPESTATUS[0]}"
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-logs
+          path: /tmp/*.log
