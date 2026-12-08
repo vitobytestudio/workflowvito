@@ -181,11 +181,14 @@ export default {
 		}
 
 		if (url.pathname === "/" || url.pathname === "/health") {
+			const hasSession = !!(env.DESIGN_ARENA_SESSION || env.DA_SESSION_UID || env.HOST_DA_SESSION);
 			return Response.json({
 				status: "ok",
 				bridge: "design-arena-bridge",
 				mode: env.BRIDGE_MODE,
-				message: "الجسر يعمل بشكل طبيعي عبر Cloudflare ✅ - دخول تلقائي مفعل",
+				authenticated: hasSession,
+				session_source: hasSession ? "Cloudflare Secret ✅" : "Browser cookie only",
+				message: hasSession ? "الجسر متصل فعلاً بالوكيل كعضو فريق ✅" : "الجسر يعمل عبر Cloudflare ✅ - دخول تلقائي مفعل",
 				login: url.origin + "/login",
 				auto_login: url.origin + "/proxy/login",
 				endpoints: {
