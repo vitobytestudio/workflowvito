@@ -1,0 +1,28 @@
+name: Deploy Design Arena Bridge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "design-arena-bridge/**"
+      - ".github/workflows/deploy-design-arena-bridge.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: design-arena-bridge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npm install
+          npx wrangler deploy
