@@ -6,7 +6,6 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"workers_dev": true,
 	"observability": { "enabled": true },
-	"kv_namespaces": [{ "binding": "SESSIONS", "id": "design-arena-sessions", "preview_id": "design-arena-sessions-preview" }],
 	"vars": { "MCP_SERVER_NAME": "design-arena-mcp", "MCP_SERVER_VERSION": "1.0.0" },
 	"upload_source_maps": true
 }
