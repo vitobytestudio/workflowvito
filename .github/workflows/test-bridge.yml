@@ -1,0 +1,15 @@
+name: Test Bridge
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Testing bridge health..."
+          curl -s https://design-arena-bridge.vitobytestudio.workers.dev/health | head -c 2000
+          echo "---"
+          curl -s https://design-arena-bridge.vitobytestudio.workers.dev/bridge/capabilities | head -c 2000
+          echo "---"
+          echo "Testing bridge chat (should connect to intelligence.ai)..."
+          curl -s -X POST https://design-arena-bridge.vitobytestudio.workers.dev/bridge/chat -H "Content-Type: application/json" -d '{"prompt":"test"}' | head -c 3000
