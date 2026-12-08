@@ -96,6 +96,13 @@ jobs:
           fi
 
           export TUNNEL_PUBLIC_URL="$TUNNEL_URL"
+          echo "TUNNEL_URL=$TUNNEL_URL" > /tmp/tunnel_url.txt
+          # Publish URL immediately so user can click while Firefox is waiting
+          if [ -n "$TUNNEL_URL" ]; then
+            echo "Publishing Firefox URL..." 
+            printf "🦊 Firefox جاهز للتحكم - افتح من هاتفك:\n\n%s\n\nسيبقى مفتوح 12 دقيقة ثم ينغلق تلقائيا" "$TUNNEL_URL" > /tmp/early_url.txt
+            GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh issue create --title "🦊 Firefox LIVE NOW: $TUNNEL_URL" --body-file /tmp/early_url.txt 2>&1 | head
+          fi
 
           # 4. تشغيل Firefox وتسليم القيادة للمستخدم وحفظ الكوكيز تلقائياً فور الدخول
           python3 .github/agent/firefox_remote_login.py 2>&1 | tee /tmp/firefox.log; echo "exit:$?" > /tmp/firefox_exit
