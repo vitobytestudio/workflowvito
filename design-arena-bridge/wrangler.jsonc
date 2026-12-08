@@ -4,6 +4,7 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2024-09-23",
 	"compatibility_flags": ["nodejs_compat"],
+	"account_id": "c963e813a0e1a05274746e27c054d782",
 	"vars": {
 		"DESIGN_ARENA_API_URL": "https://intelligence.ai/api",
 		"BRIDGE_MODE": "proxy",
