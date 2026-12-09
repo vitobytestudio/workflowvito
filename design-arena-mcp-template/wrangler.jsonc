@@ -6,10 +6,7 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"workers_dev": true,
 	"account_id": "c963e813a0e1a05274746e27c054d782",
-	"browser": { "binding": "BROWSER" },
-	"d1_databases": [{ "binding": "DB", "database_name": "design-arena-db", "database_id": "design-arena-db" }],
-	"kv_namespaces": [{ "binding": "OAUTH_KV", "id": "design-arena-oauth", "preview_id": "design-arena-oauth-preview" }],
 	"observability": { "enabled": true },
-	"vars": { "MCP_SERVER_NAME": "design-arena-mcp", "MCP_SERVER_VERSION": "1.0.0", "PUBLIC_BASE_URL": "https://design-arena-mcp-template.vitobytestudio.workers.dev" },
+	"vars": { "MCP_SERVER_NAME": "design-arena-mcp", "MCP_SERVER_VERSION": "1.0.0" },
 	"upload_source_maps": true
 }
