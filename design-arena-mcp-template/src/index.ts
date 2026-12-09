@@ -80,12 +80,9 @@ async function handleMcpRpc(b: any, s: string, env: Env) {
 }
 
 function landing(origin: string, has: boolean, token: string | null) {
-  const mcpUrl = `${origin}/mcp`;
-  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:680px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;text-align:center}.card{border:1px solid #2a2a2a;background:#111;border-radius:16px;padding:24px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:800;width:100%;box-sizing:border-box}.ok{color:#22c55e}.muted{color:#999}</style></head><body>
-<h2>🎨 Design Arena MCP</h2>
-<div class="card"><strong>${has ? '<span class="ok">✅ متصل</span>' : '⚠️ غير متصل'}</strong><p class="muted">${has ? 'أنت داخل - MCP جاهز' : 'سجّل دخولك ثم تعود وتجدني متصلاً'}</p></div>
-<div class="card"><a class="btn" href="/oauth/authorize?client_id=mcp&redirect_uri=${encodeURIComponent(origin + "/oauth/callback")}&response_type=code&scope=mcp">دخول →</a><p class="muted">تسجيل Google ثم يعود تلقائياً</p></div>
-<div class="card"><p class="muted">لـ Claude:</p><code style="background:#1a1a1a;padding:12px;display:block;border-radius:8px;direction:ltr">${mcpUrl}</code></div>
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:520px;margin:60px auto;padding:20px;background:#0a0a0a;color:#e5e5e5;text-align:center}.card{border:1px solid #2a2a2a;background:#111;border-radius:16px;padding:28px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:18px 28px;border-radius:12px;text-decoration:none;font-weight:800;font-size:19px;width:100%;box-sizing:border-box}.ok{color:#22c55e;font-size:20px}.muted{color:#999}</style></head><body>
+<h2>🎨 Design Arena</h2>
+${has ? '<div class="card"><p class="ok">✅ متصل</p><p class="muted">أنت داخل - جاهز للاستعمال</p></div>' : '<div class="card"><a class="btn" href="/proxy/">دخول →</a><p class="muted">سجّل بـ Google وتعود هنا متصلاً</p></div>'}
 </body></html>`;
 }
 
@@ -253,8 +250,8 @@ export default {
       return new Response(JSON.stringify({ ok: true, token, mcp_url, done_url: doneUrl, redirect: doneUrl }), { headers: { "Content-Type": "application/json", "Set-Cookie": `mcp_token=${token}; Path=/; Max-Age=${60*60*24*90}; SameSite=Lax`, ...cors } });
     }
 
-    if (url.pathname === "/auth/login" && req.method === "GET") {
-      return Response.redirect(`${url.origin}/oauth/authorize?client_id=mcp&response_type=code&scope=mcp&redirect_uri=${encodeURIComponent(url.origin + "/")}`, 302);
+    if (url.pathname === "/auth/login") {
+      return Response.redirect(`${url.origin}/proxy/`, 302);
     }
 
     if (url.pathname === "/mcp" && req.method === "POST") {
