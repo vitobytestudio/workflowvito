@@ -1,28 +1,48 @@
 /**
- * Design Arena MCP - لكل شخص بشكل طبيعي
- * يدخل و حسب - تسجيل دخول مرة واحدة → رابط شخصي يبقى متصلاً
+ * Design Arena MCP - OAuth 2.1 + D1/KV (النمط الناجح)
+ * فقط سجل دخول → يعود تلقائياً → تجده متصل فعلاً
  */
+import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
+
 export interface Env {
   BROWSER?: any;
-  DESIGN_ARENA_SESSION?: string; DA_SESSION_UID?: string; HOST_DA_SESSION?: string;
-  MCP_SERVER_NAME?: string; MCP_SERVER_VERSION?: string;
+  OAUTH_KV?: KVNamespace;
+  DB?: D1Database;
+  DESIGN_ARENA_SESSION?: string;
+  DA_SESSION_UID?: string;
+  HOST_DA_SESSION?: string;
+  MCP_SERVER_NAME?: string;
+  MCP_SERVER_VERSION?: string;
+  PUBLIC_BASE_URL?: string;
 }
+
 const CHAT_DEFAULT = "8c1139a9-a0a5-42b0-b471-bd56202ca3e4";
 const API_BASE = "https://intelligence.ai";
+
+function b64e(s: string): string { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function b64d(s: string): string { try { return decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))); } catch { return ""; } }
+
 function getGlobalSession(env: Env): string {
   if (env.DESIGN_ARENA_SESSION) return env.DESIGN_ARENA_SESSION;
   const p: string[] = []; if (env.HOST_DA_SESSION) p.push(`__Host-da_session=${env.HOST_DA_SESSION}`); if (env.DA_SESSION_UID) p.push(`da-session-uid=${env.DA_SESSION_UID}`); return p.join("; ");
 }
-function b64e(s: string): string { return btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
-function b64d(s: string): string { try { return decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/")))); } catch { return ""; } }
-function extractToken(req: Request): string | null {
-  const a = req.headers.get("Authorization"); if (a?.startsWith("Bearer ")) return a.slice(7);
-  const q = new URL(req.url).searchParams.get("token"); if (q) return q;
-  const c = req.headers.get("Cookie") || ""; const m = c.match(/mcp_token=([^;]+)/); if (m) return m[1]; return null;
-}
+
 async function getUserSession(req: Request, env: Env): Promise<string | null> {
-  const t = extractToken(req); if (t) { const d = b64d(t); if (d.includes("da_session") || d.includes("da-session") || d.includes("__Host")) return d; } return getGlobalSession(env) || null;
+  // 1. OAuth Bearer token → KV
+  const auth = req.headers.get("Authorization");
+  if (auth?.startsWith("Bearer ") && env.OAUTH_KV) {
+    const token = auth.slice(7);
+    const v = await env.OAUTH_KV.get(`mcp_token:${token}`);
+    if (v) return b64d(v);
+  }
+  // 2. ?token= (legacy)
+  const tq = new URL(req.url).searchParams.get("token");
+  if (tq) { const d = b64d(tq); if (d.includes("da") || d.includes("__Host")) return d; }
+  // 3. Cookie mcp_token
+  const c = req.headers.get("Cookie") || ""; const m = c.match(/mcp_token=([^;]+)/); if (m) { const v = env.OAUTH_KV ? await env.OAUTH_KV.get(`mcp_token:${m[1]}`) : null; if (v) return b64d(v); const d = b64d(m[1]); if (d.includes("da")) return d; }
+  return getGlobalSession(env) || null;
 }
+
 const TOOLS = [
   { name: "design_arena_chat", description: "إرسال رسالة للدردشة - يبقى متصلاً تلقائياً", inputSchema: { type: "object", properties: { message: { type: "string" }, chat_id: { type: "string" } }, required: ["message"] } },
   { name: "design_arena_generate_image", description: "توليد صورة - يعرض خيارين وتختار الأفضل", inputSchema: { type: "object", properties: { prompt: { type: "string" } }, required: ["prompt"] } },
@@ -30,6 +50,7 @@ const TOOLS = [
   { name: "design_arena_generate_voice", description: "تحويل نص إلى صوت", inputSchema: { type: "object", properties: { text: { type: "string" }, voice: { type: "string" } }, required: ["text"] } },
   { name: "design_arena_create_website", description: "إنشاء موقع أو لعبة", inputSchema: { type: "object", properties: { prompt: { type: "string" } }, required: ["prompt"] } },
 ] as const;
+
 async function callIntelligence(session: string, body: any): Promise<any> {
   const chatId = body.chat_id || body.chatId || CHAT_DEFAULT;
   const h: Record<string, string> = { "Content-Type": "application/json", "Cookie": session };
@@ -57,127 +78,185 @@ async function handleMcpRpc(b: any, s: string, env: Env) {
   if (method === "tools/call") return { jsonrpc: "2.0", id, result: await callTool(params.name, params.arguments || {}, s) };
   return { jsonrpc: "2.0", id, error: { code: -32601, message: method } };
 }
+
 function landing(origin: string, has: boolean, token: string | null) {
-  const mcpUrl = token ? `${origin}/mcp?token=${token}` : `${origin}/mcp`;
-  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:860px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;line-height:1.7}a{color:#60a5fa}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr;text-align:left}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.btn{display:inline-block;background:#fff;color:#000;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700}.ok{color:#22c55e}.muted{color:#999}</style></head><body>
-<h1>🎨 Design Arena MCP</h1><p class="muted">يدخل و حسب - تسجيل دخول مرة واحدة ويبقى متصلاً</p>
-<div class="card"><strong>الحالة:</strong> <span class="${has ? "ok" : ""}">${has ? "✅ متصل" : "⚠️ غير متصل - سجّل الدخول"}</span></div>
-<div class="card"><h3>🔑 تسجيل دخول</h3><p>ادخل بحسابك في intelligence.ai - مثل أي موقع عادي.</p><a class="btn" href="${origin}/auth/login">دخول →</a></div>
-<div class="card"><h3>🔌 Claude</h3><code>${mcpUrl}</code></div>
-<div class="card"><h3>🛠️ الأدوات (5)</h3><ul><li>chat</li><li>generate_image (خيارين → الأفضل)</li><li>generate_video (خيارين → الأفضل)</li><li>generate_voice</li><li>create_website</li></ul></div></body></html>`;
+  const mcpUrl = `${origin}/mcp`;
+  return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design Arena MCP</title><style>body{font-family:system-ui;max-width:680px;margin:0 auto;padding:24px;background:#0a0a0a;color:#e5e5e5;text-align:center}.card{border:1px solid #2a2a2a;background:#111;border-radius:16px;padding:24px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:14px 28px;border-radius:12px;text-decoration:none;font-weight:800;width:100%;box-sizing:border-box}.ok{color:#22c55e}.muted{color:#999}</style></head><body>
+<h2>🎨 Design Arena MCP</h2>
+<div class="card"><strong>${has ? '<span class="ok">✅ متصل</span>' : '⚠️ غير متصل'}</strong><p class="muted">${has ? 'أنت داخل - MCP جاهز' : 'سجّل دخولك ثم تعود وتجدني متصلاً'}</p></div>
+<div class="card"><a class="btn" href="/oauth/authorize?client_id=mcp&redirect_uri=${encodeURIComponent(origin + "/oauth/callback")}&response_type=code&scope=mcp">دخول →</a><p class="muted">تسجيل Google ثم يعود تلقائياً</p></div>
+<div class="card"><p class="muted">لـ Claude:</p><code style="background:#1a1a1a;padding:12px;display:block;border-radius:8px;direction:ltr">${mcpUrl}</code></div>
+</body></html>`;
 }
+
+// === OAuth simple (بدون workers-oauth-provider الثقيل - نطبق النمط الناجح يدوياً) ===
+async function handleOAuth(req: Request, env: Env, url: URL, cors: any): Promise<Response | null> {
+  // Discovery
+  if (url.pathname === "/.well-known/oauth-authorization-server" || url.pathname === "/.well-known/oauth-authorization-server/mcp") {
+    const base = url.origin;
+    return new Response(JSON.stringify({
+      issuer: base,
+      authorization_endpoint: `${base}/oauth/authorize`,
+      token_endpoint: `${base}/oauth/token`,
+      registration_endpoint: `${base}/oauth/register`,
+      scopes_supported: ["mcp"],
+      response_types_supported: ["code"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
+      code_challenge_methods_supported: ["S256", "plain"],
+    }), { headers: { "Content-Type": "application/json", ...cors } });
+  }
+  // DCR - تسجيل العميل تلقائياً (مثل النمط الناجح)
+  if (url.pathname === "/oauth/register" && req.method === "POST") {
+    const body: any = await req.json().catch(() => ({}));
+    const clientId = `client_${Math.random().toString(36).slice(2,10)}`;
+    const clientSecret = Math.random().toString(36).slice(2, 20);
+    if (env.OAUTH_KV) await env.OAUTH_KV.put(`oauth_client:${clientId}`, JSON.stringify({ ...body, client_id: clientId, client_secret: clientSecret }), { expirationTtl: 86400*30 });
+    return new Response(JSON.stringify({ client_id: clientId, client_secret: clientSecret, client_id_issued_at: Math.floor(Date.now()/1000), grant_types: ["authorization_code","refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }), { headers: { "Content-Type": "application/json", ...cors } });
+  }
+  // Authorize - يعرض صفحة دخول Google (بروكسي) ثم ينشئ code
+  if (url.pathname === "/oauth/authorize" && req.method === "GET") {
+    const clientId = url.searchParams.get("client_id") || "mcp";
+    const redirectUri = url.searchParams.get("redirect_uri") || `${url.origin}/oauth/callback`;
+    const state = url.searchParams.get("state") || "";
+    const codeChallenge = url.searchParams.get("code_challenge") || "";
+    // صفحة دخول - زر واحد يفتح البروكسي
+    const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دخول</title><style>body{font-family:system-ui;max-width:520px;margin:60px auto;padding:20px;background:#0a0a0a;color:#e5e5e5;text-align:center}.card{border:1px solid #2a2a2a;background:#111;border-radius:16px;padding:28px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:16px 28px;border-radius:12px;text-decoration:none;font-weight:800;width:100%;box-sizing:border-box}.muted{color:#999}</style></head><body>
+<h2>🎨 Design Arena</h2>
+<div class="card"><a class="btn" href="/proxy/?oauth_state=${encodeURIComponent(state)}&oauth_redirect=${encodeURIComponent(redirectUri)}&oauth_client=${encodeURIComponent(clientId)}&oauth_challenge=${encodeURIComponent(codeChallenge)}">دخول بـ Google →</a><p class="muted">تُحوّل لـ intelligence.ai وتعود تلقائياً - تجدني متصلاً</p></div>
+</body></html>`;
+    return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+  }
+  // Token - تبادل code → access_token
+  if (url.pathname === "/oauth/token" && req.method === "POST") {
+    const form = await req.formData().catch(async () => { const j:any = await req.json().catch(()=>({})); const fd=new FormData(); for(const k in j) fd.set(k,j[k]); return fd; });
+    const code = (form.get("code") as string) || "";
+    const verifier = (form.get("code_verifier") as string) || "";
+    if (!code || !env.OAUTH_KV) return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400, headers: cors });
+    const data = await env.OAUTH_KV.get(`oauth_code:${code}`, { type: "json" }) as any;
+    if (!data) return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400, headers: cors });
+    // تحقق PKCE إذا موجود
+    if (data.challenge) {
+      const calc = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(calc))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      if (b64 !== data.challenge && verifier !== data.challenge) return new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400, headers: cors });
+    }
+    const accessToken = `mcp_${Math.random().toString(36).slice(2,12)}_${Date.now().toString(36)}`;
+    const refreshToken = `r_${Math.random().toString(36).slice(2,12)}`;
+    await env.OAUTH_KV.put(`mcp_token:${accessToken}`, data.sessionB64, { expirationTtl: 86400*90 });
+    await env.OAUTH_KV.put(`mcp_refresh:${refreshToken}`, data.sessionB64, { expirationTtl: 86400*90 });
+    await env.OAUTH_KV.delete(`oauth_code:${code}`);
+    return new Response(JSON.stringify({ access_token: accessToken, token_type: "Bearer", expires_in: 86400*90, refresh_token: refreshToken, scope: "mcp" }), { headers: { "Content-Type": "application/json", ...cors } });
+  }
+  return null;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+
+    // OAuth discovery / register / authorize / token
+    const oauthResp = await handleOAuth(req, env, url, cors);
+    if (oauthResp) return oauthResp;
+
     if (url.pathname === "/health") { const s = await getUserSession(req, env); return new Response(JSON.stringify({ status: "ok", authenticated: !!s, tools: TOOLS.length }), { headers: { "Content-Type": "application/json", ...cors } }); }
-if (url.pathname === "/auth/login") {
-      const host = url.origin;
-      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>دخول</title><style>body{font-family:system-ui;max-width:520px;margin:60px auto;padding:20px;background:#0a0a0a;color:#e5e5e5;text-align:center}.card{border:1px solid #2a2a2a;background:#111;border-radius:16px;padding:28px;margin:16px 0}.btn{display:inline-block;background:#fff;color:#000;padding:16px 28px;border-radius:12px;text-decoration:none;font-weight:800;font-size:18px;width:100%;box-sizing:border-box}.muted{color:#999;font-size:14px;margin-top:10px}</style></head><body>
-<h2>🎨 Design Arena</h2>
-<div class="card"><a class="btn" href="/proxy/">دخول بـ Google →</a><p class="muted">تُحَوَّل لـ intelligence.ai وتعود تلقائياً</p></div>
-<p class="muted">مرة واحدة فقط - بعدها رابطك يبقى متصلاً</p>
-</body></html>`;
-      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+
+    // الصفحة الرئيسية - تظهر متصل بعد OAuth
+    if (url.pathname === "/" && req.method === "GET") {
+      const s = await getUserSession(req, env);
+      const t = url.searchParams.get("token") || req.headers.get("Cookie")?.match(/mcp_token=([^;]+)/)?.[1] || null;
+      // إذا جاء من OAuth callback مع code
+      const code = url.searchParams.get("code");
+      if (code && !s) {
+        // حاول استبدال code بـ token تلقائياً (للمتصفح العادي)
+        return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>جاري...</title></head><body style="background:#0a0a0a;color:#e5e5e5;font-family:system-ui;text-align:center;padding:40px"><h2>⏳ جاري تسجيلك...</h2><script>fetch('/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=authorization_code&code=${code}&client_id=mcp'}).then(r=>r.json()).then(d=>{if(d.access_token){location.href='/?token='+btoa(d.access_token)}}).catch(()=>location.href='/')</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+      }
+      return new Response(landing(url.origin, !!s, t), { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
     }
 
-    // بروكسي تلقائي - يتصفح كأنك أنت
-    if (url.pathname.startsWith("/proxy/") || url.pathname === "/proxy") {
+    // Proxy - يلتقط الجلسة ويُنشئ code ثم يعود لـ redirect_uri
+    if (url.pathname.startsWith("/proxy") ) {
       const targetPath = url.pathname.replace(/^\/proxy/, "") || "/";
       const targetUrl = `${API_BASE}${targetPath}${url.search}`;
-      // مرر الكوكيز والهيدرز
+      const needOAuth = url.searchParams.get("oauth_state") !== null || url.searchParams.has("oauth_redirect");
       const headers: Record<string,string> = {};
-      for (const [k,v] of req.headers.entries()) {
-        if (["host","cf-connecting-ip","x-forwarded-for","x-real-ip"].includes(k.toLowerCase())) continue;
-        headers[k] = v;
-      }
-      // مرر body إذا POST
-      let body: any = undefined;
-      if (req.method !== "GET" && req.method !== "HEAD") body = await req.arrayBuffer();
+      for (const [k,v] of req.headers.entries()) { if (["host","cf-connecting-ip","x-forwarded-for","x-real-ip"].includes(k.toLowerCase())) continue; headers[k]=v; }
+      let body: any = undefined; if (req.method !== "GET" && req.method !== "HEAD") body = await req.arrayBuffer();
       const upstream = await fetch(targetUrl, { method: req.method, headers, body, redirect: "manual" });
-      // التقط Set-Cookie تلقائياً
-      const setCookie = upstream.headers.get("set-cookie") || upstream.headers.get("Set-Cookie");
-      if (setCookie && (setCookie.includes("da") || setCookie.includes("session"))) {
-        const token = btoa(unescape(encodeURIComponent(setCookie))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-        // إذا كانت صفحة HTML بعد تسجيل ناجح، احقن سكريبت يعيد تلقائياً
+      const setCookie = upstream.headers.get("set-cookie") || upstream.headers.get("Set-Cookie") || "";
+      // إذا التقطنا جلسة وكنا في مسار OAuth → أنشئ code وارجع
+      if (setCookie && (setCookie.includes("da") || setCookie.includes("session")) && needOAuth) {
+        const sessionB64 = b64e(setCookie);
+        const state = url.searchParams.get("oauth_state") || "";
+        const redirectUri = url.searchParams.get("oauth_redirect") || `${url.origin}/`;
+        const challenge = url.searchParams.get("oauth_challenge") || "";
+        const code = `code_${Math.random().toString(36).slice(2,10)}`;
+        if (env.OAUTH_KV) await env.OAUTH_KV.put(`oauth_code:${code}`, JSON.stringify({ sessionB64, challenge, state }), { expirationTtl: 600 });
+        const redirectFinal = `${redirectUri}${redirectUri.includes("?")?"&":"?"}code=${code}${state?`&state=${encodeURIComponent(state)}`:""}`;
+        return Response.redirect(redirectFinal, 302);
       }
-      // إذا كان redirect (Google OAuth etc) مرره كما هو مع تعديل الموقع
-      if (upstream.status >= 300 && upstream.status < 400) {
-        const loc = upstream.headers.get("location") || "";
-        if (loc) {
-          // إذا كان redirect لـ intelligence.ai حوله لـ proxy
-          let newLoc = loc;
-          if (loc.startsWith(API_BASE)) newLoc = loc.replace(API_BASE, `${url.origin}/proxy`);
-          else if (loc.startsWith("/") && !loc.startsWith("/proxy")) newLoc = `${url.origin}/proxy${loc}`;
-          const h = new Headers(upstream.headers);
-          h.set("location", newLoc);
-          return new Response(null, { status: upstream.status, headers: h });
+      // أيضاً احقن سكريبت يلتقط الكوكيز من المتصفح بعد تسجيل ناجح
+      const loc = upstream.headers.get("location") || "";
+      if (upstream.status >= 300 && upstream.status < 400 && loc) {
+        let newLoc = loc;
+        if (loc.startsWith(API_BASE)) newLoc = loc.replace(API_BASE, `${url.origin}/proxy`);
+        else if (loc.startsWith("/") && !loc.startsWith("/proxy")) newLoc = `${url.origin}/proxy${loc}`;
+        // احتفظ بـ oauth params عبر الـ redirect
+        if (needOAuth && !newLoc.includes("oauth_state")) {
+          const u = new URL(req.url); const qs = u.search; if (qs) newLoc += (newLoc.includes("?")?"&":"?") + qs.slice(1);
         }
+        const h = new Headers(upstream.headers); h.set("location", newLoc);
+        return new Response(null, { status: upstream.status, headers: h });
       }
-      // للـ HTML احقن سكريبت الالتقاط التلقائي
       const ct = upstream.headers.get("content-type") || "";
       if (ct.includes("text/html")) {
         let html = await upstream.text();
-        const inject = `<script>(function(){try{if(document.cookie.includes('da')||document.cookie.includes('session')){fetch('${url.origin}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie})}).then(r=>r.json()).then(d=>{if(d.done_url) setTimeout(()=>location.href=d.done_url,800)}).catch(()=>{})}}catch(e){}})();</script>`;
+        // حقن التقاط تلقائي
+        const origin = url.origin;
+        const state = url.searchParams.get("oauth_state") || "";
+        const redirectUri = url.searchParams.get("oauth_redirect") || "";
+        const challenge = url.searchParams.get("oauth_challenge") || "";
+        const inject = `<script>(function(){let f=false;function tryCap(){if(f) return; if(document.cookie.includes('da')||document.cookie.includes('__Host')||document.cookie.includes('session')){f=true; fetch('${origin}/auth/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cookie:document.cookie, oauth_state:'${state}', oauth_redirect:'${redirectUri}', oauth_challenge:'${challenge}'})}).then(r=>r.json()).then(d=>{if(d.redirect) location.href=d.redirect}).catch(()=>{})}} setInterval(tryCap,1200); setTimeout(tryCap,800);})();</script>`;
         html = html.replace("</head>", inject + "</head>").replace("</body>", inject + "</body>");
-        // أصلح الروابط النسبية لتمر عبر البروكسي
-        // (مبسط - الروابط المطلقة تبقى، النسبية ستعمل عبر proxy base)
-        const h = new Headers(upstream.headers);
-        h.delete("content-security-policy");
-        h.delete("x-frame-options");
+        const h = new Headers(upstream.headers); h.delete("content-security-policy"); h.delete("x-frame-options"); h.delete("content-security-policy-report-only");
         return new Response(html, { status: upstream.status, headers: h });
       }
       return new Response(upstream.body, { status: upstream.status, headers: upstream.headers });
     }
 
-    if (url.pathname === "/auth/login" && req.method === "POST") {
-      // تسجيل دخول مباشر عبر الخادم - يعود تلقائياً
-      const fd = await req.formData();
-      const email = (fd.get("email") as string || "").trim();
-      const password = (fd.get("password") as string || "").trim();
-      if (!email || !password) return new Response("أدخل البريد وكلمة السر", { status: 400, headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
-      // نجرب تسجيل الدخول عبر intelligence.ai مباشرة ونلتقط Set-Cookie
-      const loginEndpoints = [`${API_BASE}/api/auth/login`, `${API_BASE}/api/login`, `${API_BASE}/auth/login`, `${API_BASE}/api/signin`];
-      let captured = "";
-      for (const ep of loginEndpoints) {
-        try {
-          const r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }), redirect: "manual" });
-          const setCookie = r.headers.get("set-cookie") || r.headers.get("Set-Cookie") || "";
-          if (setCookie && (setCookie.includes("da") || setCookie.includes("session"))) captured = setCookie;
-          // أيضاً جرّب قراءة body إذا أعاد توكن
-          try { const j:any = await r.clone().json(); if (j.token) captured = `da_token=${j.token}`; if (j.session) captured = j.session; } catch {}
-          if (captured) break;
-        } catch {}
-      }
-      if (!captured) {
-        // إذا فشل الـ API المباشر، نطلب الطريقة البديلة (Console) كـ fallback
-        const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>جرب الطريقة البديلة</title><style>body{font-family:system-ui;max-width:680px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}</style></head><body><h3>⚠️ تسجيل مباشر غير متاح حالياً</h3><p>استخدم الطريقة البديلة (F12 → Console) لمرة واحدة فقط - بعدها يعود تلقائياً.</p><a href="/auth/login" style="color:#60a5fa">العودة</a></body></html>`;
-        return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
-      }
-      const token = b64e(captured);
-      return Response.redirect(`${url.origin}/done?token=${token}`, 302);
-    }
     if (url.pathname === "/done") {
       const token = url.searchParams.get("token") || "";
       const mcpUrl = token ? `${url.origin}/mcp?token=${token}` : `${url.origin}/mcp`;
-      const html = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.ok{color:#22c55e}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr}</style></head><body><div class="card"><h2 class="ok">✅ تم - أنت داخل</h2><p>انسخ رابط Claude:</p><code>${mcpUrl}</code><p>ضعه في Claude → Settings → Connectors → Add MCP</p><a href="/" style="color:#60a5fa">العودة للرئيسية</a></div></body></html>`;
-      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
+      return new Response(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تم</title><style>body{font-family:system-ui;max-width:700px;margin:40px auto;padding:20px;background:#0a0a0a;color:#e5e5e5}.card{border:1px solid #2a2a2a;background:#111;border-radius:14px;padding:18px;margin:14px 0}.ok{color:#22c55e}code{background:#1a1a1a;padding:12px;display:block;border-radius:8px;overflow:auto;direction:ltr}</style></head><body><div class="card"><h2 class="ok">✅ تم - أنت داخل ومتصل</h2><p>انسخ رابط Claude:</p><code>${mcpUrl}</code><p>أو استخدم OAuth:</p><code>${url.origin}/mcp</code><p>مع Authorization: Bearer &lt;token&gt;</p><a href="/" style="color:#60a5fa">العودة</a></div></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } });
     }
+
     if (url.pathname === "/auth/capture" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
       const cookie: string = b.cookie || b.session || "";
-      if (!cookie || (!cookie.includes("da") && !cookie.includes("session"))) return new Response(JSON.stringify({ error: "تأكد أنك داخل intelligence.ai بعد تسجيل الدخول" }), { status: 400, headers: { "Content-Type": "application/json", ...cors } });
-      const token = b64e(cookie);
+      if (!cookie || (!cookie.includes("da") && !cookie.includes("session") && !cookie.includes("__Host"))) return new Response(JSON.stringify({ error: "لم نلتقط الجلسة" }), { status: 400, headers: { "Content-Type": "application/json", ...cors } });
+      const sessionB64 = b64e(cookie);
+      // إذا كان ضمن OAuth → أنشئ code
+      const oState = b.oauth_state || url.searchParams.get("oauth_state") || "";
+      const oRedirect = b.oauth_redirect || url.searchParams.get("oauth_redirect") || "";
+      const oChallenge = b.oauth_challenge || "";
+      if (oRedirect && env.OAUTH_KV) {
+        const code = `code_${Math.random().toString(36).slice(2,10)}`;
+        await env.OAUTH_KV.put(`oauth_code:${code}`, JSON.stringify({ sessionB64, challenge: oChallenge, state: oState }), { expirationTtl: 600 });
+        const redirect = `${oRedirect}${oRedirect.includes("?")?"&":"?"}code=${code}${oState?`&state=${encodeURIComponent(oState)}`:""}`;
+        return new Response(JSON.stringify({ ok: true, redirect, code }), { headers: { "Content-Type": "application/json", ...cors } });
+      }
+      const token = sessionB64;
       const mcp_url = `${url.origin}/mcp?token=${token}`;
       const doneUrl = `${url.origin}/done?token=${token}`;
-      // إرجاع redirect للصفحة
-      if (req.headers.get("Accept")?.includes("text/html") || b.redirect !== false) {
-        return Response.redirect(doneUrl, 302);
-      }
-      return new Response(JSON.stringify({ ok: true, token, mcp_url, done_url: doneUrl }), { headers: { "Content-Type": "application/json", "Set-Cookie": `mcp_token=${token}; Path=/; Max-Age=${60*60*24*90}; SameSite=Lax`, ...cors } });
+      if (env.OAUTH_KV) await env.OAUTH_KV.put(`mcp_token:${token}`, sessionB64, { expirationTtl: 86400*90 });
+      return new Response(JSON.stringify({ ok: true, token, mcp_url, done_url: doneUrl, redirect: doneUrl }), { headers: { "Content-Type": "application/json", "Set-Cookie": `mcp_token=${token}; Path=/; Max-Age=${60*60*24*90}; SameSite=Lax`, ...cors } });
     }
-    if (url.pathname === "/" && req.method === "GET") { const s = await getUserSession(req, env); const t = extractToken(req); return new Response(landing(url.origin, !!s, t), { headers: { "Content-Type": "text/html; charset=utf-8", ...cors } }); }
+
+    if (url.pathname === "/auth/login" && req.method === "GET") {
+      return Response.redirect(`${url.origin}/oauth/authorize?client_id=mcp&response_type=code&scope=mcp&redirect_uri=${encodeURIComponent(url.origin + "/")}`, 302);
+    }
+
     if (url.pathname === "/mcp" && req.method === "POST") {
       const s = await getUserSession(req, env); if (!s) return new Response(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "غير مسجل - افتح /auth/login" } }), { status: 401, headers: { "Content-Type": "application/json", ...cors } });
       const body = await req.json(); const res = await handleMcpRpc(body, s, env); if (!res) return new Response(null, { status: 204, headers: cors }); return new Response(JSON.stringify(res), { headers: { "Content-Type": "application/json", ...cors } });
