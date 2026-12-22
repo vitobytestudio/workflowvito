@@ -36,6 +36,7 @@ export const SEED_REPO_FILES = [
 export const ALLOWED_DIRECTORIES = [
 	"cli",
 	"node_modules",
+	"phone-bridge",
 	"playwright-tests",
 	"playwright-report",
 	"test-results",

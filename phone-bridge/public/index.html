@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>جسر البرمجة</title>
+		<link rel="stylesheet" href="style.css" />
+		<link rel="icon" href="data:," />
+	</head>
+	<body>
+		<header>
+			<h1>جسر البرمجة</h1>
+			<span id="server" class="pill">…</span>
+		</header>
+		<main>
+			<section id="framed" class="notice" hidden>
+				<p>
+					<strong>افتح هذه الصفحة في Chrome.</strong> لا يعمل USB من داخل نافذة
+					المحادثة.
+				</p>
+				<a id="openTab" class="button" target="_blank" rel="noopener"
+					>فتح في Chrome</a
+				>
+				<p>أو انسخ الرابط والصقه في Chrome:</p>
+				<p id="address" class="address" dir="ltr"></p>
+			</section>
+			<section id="unsupported" class="notice" hidden>
+				<p>هذا المتصفح لا يدعم USB. استعمل <strong>Google Chrome</strong>.</p>
+			</section>
+
+			<section class="card">
+				<p id="status" class="big" role="status">وصّل اللوحة ثم اضغط الزر.</p>
+				<button id="connect" class="primary">توصيل اللوحة</button>
+				<button id="serialConnect" class="primary" hidden>
+					طريقة اتصال بديلة
+				</button>
+				<progress id="progress" max="1" value="0" hidden></progress>
+				<details id="help">
+					<summary>اللوحة لا تظهر؟</summary>
+					<ul>
+						<li>
+							على الحاسوب: أغلق تبويب mBlock أولاً، فالمنفذ يقبل برنامجاً
+							واحداً.
+						</li>
+						<li>
+							استعمل وصلة <strong>OTG</strong> وكابلاً ينقل البيانات (بعض
+							الكابلات للشحن فقط).
+						</li>
+						<li>
+							في هواتف Oppo وRealme وVivo وOnePlus فعّل «اتصال OTG» من
+							الإعدادات.
+						</li>
+						<li>إن كان CyberPi مركّباً على mBot2 فشغّل مفتاح البطارية.</li>
+						<li>وافق على رسالة الإذن التي يُظهرها الهاتف.</li>
+					</ul>
+				</details>
+			</section>
+
+			<details class="card">
+				<summary>تفاصيل (لا تحتاج إليها)</summary>
+				<p id="board"></p>
+				<pre id="serial" dir="auto"></pre>
+				<pre id="code" dir="ltr"></pre>
+			</details>
+		</main>
+		<script type="module" src="app.js"></script>
+	</body>
+</html>

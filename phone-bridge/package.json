@@ -1,0 +1,22 @@
+{
+	"name": "phone-bridge",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Program an Arduino Uno/Nano or a CyberPi from a phone or a computer: the agent pushes code, the page flashes it over USB.",
+	"type": "module",
+	"scripts": {
+		"build": "node push.mjs",
+		"dev": "node push.mjs && wrangler dev --ip 0.0.0.0 --port 8000",
+		"test": "node push.mjs && node --test test/*.test.mjs"
+	},
+	"dependencies": {
+		"@silinx/avr-gcc": "0.2.1"
+	},
+	"devDependencies": {
+		"avr8js": "0.21.1",
+		"wrangler": "4.127.0"
+	},
+	"engines": {
+		"node": ">=22"
+	}
+}

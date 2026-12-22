@@ -1,0 +1,20 @@
+// The bridge page and its relay on Cloudflare. Deployed by
+// .github/workflows/phone-bridge.yml, which first builds state/job.json.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "vito-board-bridge",
+	"main": "worker.js",
+	"compatibility_date": "2025-10-08",
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": { "directory": "./public" },
+	"durable_objects": {
+		"bindings": [{ "name": "BRIDGE", "class_name": "Bridge" }]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bridge"] }],
+	"observability": { "enabled": true },
+	// SHA-256 of the key that reads api/state. The key is not in the repository.
+	"vars": {
+		"KEY_SHA256": "e7b12985676d929c21b062d7103be3d39fd76de26027626effa97b7e7780721e"
+	}
+}

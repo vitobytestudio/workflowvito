@@ -1,5 +1,7 @@
 name: Phone bridge
 
+# Builds phone-bridge/program and deploys it with the page as a Cloudflare Worker.
+# This is how new code reaches the board.
 on:
   push:
     branches: [arena/cdd9918b-workflowvito]
@@ -10,26 +12,55 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: phone-bridge
+
 jobs:
-  bridge:
+  deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: phone-bridge
+    env:
+      CLOUDFLARE_ACCOUNT_ID: c963e813a0e1a05274746e27c054d782
     steps:
-      - name: What does the token allow on this account?
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - name: Build the program for the board
+        run: node push.mjs
+      - name: Do not overwrite another Worker of the same name
         env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          ACCOUNT: c963e813a0e1a05274746e27c054d782
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: |
-          token=$(tr -d '[:space:]' <<<"$CF_API_TOKEN")
-          case $token in
-            cfat_*) shape=account-token ;;
-            cfut_*) shape=user-token ;;
-            cfk_*) shape=global-key ;;
-            *) shape="unprefixed-${#token}-chars" ;;
-          esac
-          report="shape=$shape"
-          for path in tokens/verify workers/scripts workers/subdomain cfd_tunnel storage/kv/namespaces; do
-            answer=$(curl -sS -H "Authorization: Bearer $token" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/$path")
-            report+=" | $path: $(jq -r 'if .success then "ok" else ([.errors[]? | "\(.code) \(.message)"] | join("; ")) end' <<<"$answer")"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          if curl -sS -H "$auth" "$api/scripts" | jq -e 'any(.result[]; .id == "vito-board-bridge")' >/dev/null; then
+            subdomain=$(curl -sS -H "$auth" "$api/subdomain" | jq -r .result.subdomain)
+            curl -sS "https://vito-board-bridge.$subdomain.workers.dev/api/health" | jq -e '.app == "phone-bridge"' >/dev/null ||
+              { echo "::error::another Worker is named vito-board-bridge; not touching it"; exit 1; }
+          fi
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          if ! npx wrangler deploy 2>&1 | tee deploy.log; then
+            tail=$(grep -v '^[[:space:]]*$' deploy.log | tail -n 20 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=deploy failed::$tail"
+            exit 1
+          fi
+          echo "URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -n 1)" >> "$GITHUB_ENV"
+      - name: Check that it answers
+        run: |
+          for attempt in $(seq 12); do
+            health=$(curl -sS --max-time 10 "$URL/api/health" || true)
+            jq -e '.app == "phone-bridge"' <<<"$health" >/dev/null 2>&1 && break
+            sleep 5
           done
-          echo "::notice title=token on account::$report"
+          page=$(curl -sS -o /dev/null -w '%{http_code}' "$URL/")
+          echo "::notice title=deployed::url=$URL page=$page health=$health"
+          jq -e '.app == "phone-bridge"' <<<"$health" >/dev/null && [ "$page" = 200 ]
