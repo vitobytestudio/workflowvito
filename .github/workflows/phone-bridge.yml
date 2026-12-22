@@ -1,0 +1,25 @@
+name: Phone bridge
+
+on:
+  push:
+    branches: [arena/cdd9918b-workflowvito]
+    paths:
+      - ".github/workflows/phone-bridge.yml"
+      - "phone-bridge/**"
+
+permissions:
+  contents: read
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Cloudflare credentials present?
+        run: |
+          token=$([ -n "$CLOUDFLARE_API_TOKEN" ] && echo yes || echo no)
+          account=$([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo yes || echo no)
+          echo "::notice title=credentials::token=$token account=$account"
