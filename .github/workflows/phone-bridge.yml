@@ -18,8 +18,15 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Cloudflare credentials present?
+      - name: What can the Cloudflare token see?
         run: |
-          token=$([ -n "$CLOUDFLARE_API_TOKEN" ] && echo yes || echo no)
-          account=$([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo yes || echo no)
-          echo "::notice title=credentials::token=$token account=$account"
+          cf() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/$1"; }
+          accounts=$(cf "accounts?per_page=50")
+          count=$(jq -r '.result | length' <<<"$accounts")
+          id=${CLOUDFLARE_ACCOUNT_ID:-$(jq -r '.result[0].id // empty' <<<"$accounts")}
+          echo "::add-mask::$id"
+          subdomain=$(cf "accounts/$id/workers/subdomain" | jq -r '.result.subdomain // "none"')
+          scripts=$(cf "accounts/$id/workers/scripts")
+          taken=$(jq -r '[.result[]? | select(.id == "vito-board-bridge")] | length' <<<"$scripts")
+          errors=$(jq -rn --argjson a "$accounts" --argjson s "$scripts" '[$a.errors[]?, $s.errors[]? | .message] | unique | join("; ")')
+          echo "::notice title=probe::accounts=$count subdomain=$subdomain list_ok=$(jq -r .success <<<"$scripts") name_taken=$taken errors=$errors"
